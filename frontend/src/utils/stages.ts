@@ -15,6 +15,8 @@ import type { StageKey } from '@/types/workspace'
 
 interface StageInfo {
   label: string
+  /** For tight spaces. */
+  short: string
   agent: string
   icon: LucideIcon
   duty: string
@@ -24,6 +26,7 @@ interface StageInfo {
 export const STAGES: Record<StageKey, StageInfo> = {
   requirements: {
     label: 'Requirement analysis',
+    short: 'Specify',
     agent: 'Requirement Analyst',
     icon: ClipboardList,
     duty: 'Turning the request into acceptance criteria.',
@@ -31,6 +34,7 @@ export const STAGES: Record<StageKey, StageInfo> = {
   },
   repository: {
     label: 'Repository analysis',
+    short: 'Explore',
     agent: 'Repository Analyst',
     icon: FolderSearch,
     duty: 'Finding the code and conventions that matter for this change.',
@@ -38,6 +42,7 @@ export const STAGES: Record<StageKey, StageInfo> = {
   },
   planning: {
     label: 'Planning',
+    short: 'Plan',
     agent: 'Planner',
     icon: ListTree,
     duty: 'Breaking the work into ordered tasks.',
@@ -45,6 +50,7 @@ export const STAGES: Record<StageKey, StageInfo> = {
   },
   development: {
     label: 'Development',
+    short: 'Build',
     agent: 'Developer',
     icon: Braces,
     duty: 'Writing the code changes in a disposable workspace.',
@@ -52,6 +58,7 @@ export const STAGES: Record<StageKey, StageInfo> = {
   },
   testing: {
     label: 'Testing',
+    short: 'Test',
     agent: 'Tester',
     icon: FlaskConical,
     duty: 'Writing tests and running them in an isolated container.',
@@ -59,6 +66,7 @@ export const STAGES: Record<StageKey, StageInfo> = {
   },
   review: {
     label: 'Code review',
+    short: 'Review',
     agent: 'Code Reviewer',
     icon: ScanSearch,
     duty: 'Checking for bugs, weak error handling and missing coverage.',
@@ -66,6 +74,7 @@ export const STAGES: Record<StageKey, StageInfo> = {
   },
   security: {
     label: 'Security analysis',
+    short: 'Secure',
     agent: 'Security',
     icon: ShieldCheck,
     duty: 'Scanning the change for vulnerabilities and secrets.',
@@ -73,6 +82,7 @@ export const STAGES: Record<StageKey, StageInfo> = {
   },
   documentation: {
     label: 'Documentation',
+    short: 'Document',
     agent: 'Documentation',
     icon: BookOpen,
     duty: 'Updating docstrings and guides to match the change.',
@@ -80,6 +90,7 @@ export const STAGES: Record<StageKey, StageInfo> = {
   },
   approval: {
     label: 'Human approval',
+    short: 'Approve',
     agent: 'You',
     icon: UserCheck,
     duty: 'Nothing reaches GitHub until you approve this exact change.',
@@ -87,6 +98,7 @@ export const STAGES: Record<StageKey, StageInfo> = {
   },
   pull_request: {
     label: 'Pull request',
+    short: 'Publish',
     agent: 'Publisher',
     icon: GitPullRequest,
     duty: 'Creating the branch, commit and pull request.',

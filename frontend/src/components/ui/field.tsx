@@ -2,7 +2,7 @@ import { useId, type ComponentProps } from 'react'
 import { cn } from '@/utils/cn'
 
 export const inputStyles =
-  'h-10 w-full rounded-md border border-line-strong/70 bg-canvas px-3 text-sm text-ink transition-colors placeholder:text-muted hover:border-line-strong aria-invalid:border-failed disabled:opacity-60'
+  'h-10 w-full rounded-lg border border-line-strong/60 bg-canvas px-3 text-sm text-ink transition-colors placeholder:text-muted hover:border-line-strong aria-invalid:border-failed disabled:opacity-60'
 
 interface FieldProps extends ComponentProps<'input'> {
   label: string

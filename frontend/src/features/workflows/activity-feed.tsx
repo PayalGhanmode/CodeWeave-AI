@@ -4,7 +4,7 @@ import { cn } from '@/utils/cn'
 import { formatTime } from '@/utils/format'
 import { STAGES } from '@/utils/stages'
 
-const TONES = { info: 'text-thread', success: 'text-passed', error: 'text-failed', waiting: 'text-waiting' }
+const TONES = { info: 'text-muted', success: 'text-passed', error: 'text-failed', waiting: 'text-waiting' }
 
 export function ActivityFeed({ events, limit }: { events: WorkflowEvent[]; limit?: number }) {
   const newestFirst = events.toReversed().slice(0, limit)

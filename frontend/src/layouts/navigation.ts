@@ -1,14 +1,4 @@
-import {
-  ChartColumn,
-  CirclePlus,
-  FolderGit2,
-  GitPullRequest,
-  House,
-  Settings,
-  UserCheck,
-  Workflow,
-  type LucideIcon,
-} from 'lucide-react'
+import { ChartColumn, FolderGit2, GitPullRequest, House, Settings, SquarePen, UserCheck, Workflow, type LucideIcon } from 'lucide-react'
 
 export interface NavigationItem {
   to: string
@@ -17,13 +7,29 @@ export interface NavigationItem {
   isExact?: boolean
 }
 
-export const NAVIGATION: NavigationItem[] = [
-  { to: '/app', label: 'Dashboard', icon: House, isExact: true },
-  { to: '/app/repositories', label: 'Repositories', icon: FolderGit2 },
-  { to: '/app/tasks/new', label: 'New Task', icon: CirclePlus },
-  { to: '/app/workflows', label: 'Workflows', icon: Workflow },
-  { to: '/app/approvals', label: 'Approvals', icon: UserCheck },
-  { to: '/app/pull-requests', label: 'Pull Requests', icon: GitPullRequest },
-  { to: '/app/analytics', label: 'Analytics', icon: ChartColumn },
-  { to: '/app/settings', label: 'Settings', icon: Settings },
+export const NEW_TASK: NavigationItem = { to: '/app/tasks/new', label: 'New task', icon: SquarePen }
+
+export const NAVIGATION: { title: string | null; items: NavigationItem[] }[] = [
+  {
+    title: null,
+    items: [
+      { to: '/app', label: 'Dashboard', icon: House, isExact: true },
+      { to: '/app/approvals', label: 'Approvals', icon: UserCheck },
+    ],
+  },
+  {
+    title: 'Work',
+    items: [
+      { to: '/app/workflows', label: 'Workflows', icon: Workflow },
+      { to: '/app/pull-requests', label: 'Pull requests', icon: GitPullRequest },
+      { to: '/app/repositories', label: 'Repositories', icon: FolderGit2 },
+    ],
+  },
+  {
+    title: 'Workspace',
+    items: [
+      { to: '/app/analytics', label: 'Analytics', icon: ChartColumn },
+      { to: '/app/settings', label: 'Settings', icon: Settings },
+    ],
+  },
 ]

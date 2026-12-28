@@ -1,11 +1,10 @@
-import { CircleCheckBig, Clock, Coins, ListChecks } from 'lucide-react'
 import { useState } from 'react'
 import { ChartCard, type Series } from '@/components/charts/chart-card'
 import { Lines, StackedBars } from '@/components/charts/time-charts'
 import { FilterBar } from '@/components/ui/controls'
+import { MetricStrip } from '@/components/ui/metric-strip'
 import { PageHeading, Panel, PanelHeader } from '@/components/ui/panel'
 import { QueryView } from '@/components/ui/states'
-import { Stat } from '@/components/ui/stat'
 import { useUsage, useWorkflows } from '@/hooks/use-workspace'
 import type { DailyUsage, Workflow } from '@/types/workspace'
 import { formatCompact, formatDate, formatDuration } from '@/utils/format'
@@ -20,6 +19,7 @@ const TOKENS: Series[] = [
 ]
 /** Divides each range evenly, so no point covers a shorter period than the others. */
 const BUCKET_DAYS: Record<Range, number> = { '7': 1, '30': 5, '90': 10 }
+const signed = (value: number, digits: number) => `${value > 0 ? '+' : ''}${value.toFixed(digits)}`
 const percent = (value: number) => `${Math.round(value)}%`
 const minutes = (value: number) => `${Number(value.toFixed(1))}m`
 
@@ -52,12 +52,15 @@ function Analytics({ usage, range, workflows }: { usage: DailyUsage[]; range: Ra
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <Stat label="Finished workflows" value={String(runs)} icon={ListChecks} tint="violet" change={{ value: runChange, isGoodWhenUp: true, text: `${runChange > 0 ? '+' : ''}${runChange} compared with before` }} />
-        <Stat label="Success rate" value={`${current.successRate.toFixed(1)}%`} icon={CircleCheckBig} tint="passed" change={{ value: rate, isGoodWhenUp: true, text: `${rate > 0 ? '+' : ''}${rate.toFixed(1)} points` }} />
-        <Stat label="Average agent time" value={`${current.minutes.toFixed(1)} min`} icon={Clock} tint="electric" change={{ value: time, isGoodWhenUp: false, text: `${time > 0 ? '+' : ''}${time.toFixed(1)} min` }} />
-        <Stat label="Tokens used" value={formatCompact(current.tokens)} icon={Coins} tint="violet" change={{ value: tokens, isGoodWhenUp: false, text: `${tokens > 0 ? '+' : ''}${tokens.toFixed(0)}% compared with before` }} />
-      </div>
+      <MetricStrip
+        className="xl:grid-cols-4"
+        metrics={[
+          { label: 'Finished workflows', value: String(runs), change: { value: runChange, isGoodWhenUp: true, text: `${signed(runChange, 0)} compared with before` } },
+          { label: 'Success rate', value: `${current.successRate.toFixed(1)}%`, change: { value: rate, isGoodWhenUp: true, text: `${signed(rate, 1)} points` } },
+          { label: 'Average agent time', value: `${current.minutes.toFixed(1)} min`, change: { value: time, isGoodWhenUp: false, text: `${signed(time, 1)} min` } },
+          { label: 'Tokens used', value: formatCompact(current.tokens), change: { value: tokens, isGoodWhenUp: false, text: `${signed(tokens, 0)}% compared with before` } },
+        ]}
+      />
       <div className="grid gap-4 xl:grid-cols-2">
         <ChartCard title="Success rate" note={`Share of workflows that finished, ${per}`} series={SUCCESS} rows={rows} rowLabel={label} value={(row) => percent(row.successRate)}>
           <Lines rows={rows} series={SUCCESS} format={percent} domain={[0, 100]} />

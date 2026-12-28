@@ -27,7 +27,7 @@ export function OrganizationSwitcher() {
       <DropdownMenu.Root>
         <DropdownMenu.Trigger
           disabled={!current}
-          className="flex h-10 w-full items-center justify-between gap-2 rounded-md border border-line bg-canvas px-3 text-left text-sm transition-colors hover:bg-raised"
+          className="flex h-9 w-full items-center justify-between gap-2 rounded-lg border border-line bg-surface lit px-3 text-left text-sm transition-colors hover:bg-raised"
         >
           <span className="truncate">
             <span className="sr-only">Organization: </span>

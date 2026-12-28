@@ -30,7 +30,7 @@ export function StageTimeline({ workflow, selected, onSelect }: TimelineProps) {
       <li className="relative pb-3">
         <Connector isDone={getStage(workflow, 'documentation').status !== 'waiting'} />
         <p className="mb-1 pl-11 text-xs text-muted">In parallel</p>
-        <ol className="ml-11 divide-y divide-line rounded-lg border border-line bg-canvas/50">
+        <ol className="ml-11 divide-y divide-line rounded-lg border border-line bg-panel">
           {(['review', 'security'] as const).map((key) => (
             <ParallelRow key={key} stage={getStage(workflow, key)} isSelected={key === selected} onSelect={onSelect} />
           ))}
@@ -44,7 +44,7 @@ export function StageTimeline({ workflow, selected, onSelect }: TimelineProps) {
 }
 
 function Connector({ isDone }: { isDone: boolean }) {
-  return <span aria-hidden className={cn('absolute top-8 bottom-0 left-[15px] w-0.5', isDone ? 'bg-passed/60' : 'bg-line')} />
+  return <span aria-hidden className={cn('absolute top-8 bottom-0 left-[15px] w-0.5', isDone ? 'bg-violet/60' : 'bg-line')} />
 }
 
 function ReworkLoop({ round }: { round: number }) {
@@ -67,8 +67,8 @@ function StageMarker({ stage }: { stage: Stage }) {
         stage.status === 'waiting' && 'border-line text-muted',
         stage.status === 'running' && 'animate-halo border-violet bg-violet-deep text-white',
         isYou && 'animate-none border-waiting bg-waiting text-canvas',
-        stage.status === 'completed' && 'border-passed bg-passed text-canvas',
-        stage.status === 'failed' && 'border-failed bg-failed text-canvas',
+        stage.status === 'completed' && 'border-violet/60 bg-[#211c3a] text-thread',
+        stage.status === 'failed' && 'border-failed bg-[#3a1c22] text-failed',
         stage.status === 'cancelled' && 'border-line-strong text-muted',
       )}
     >

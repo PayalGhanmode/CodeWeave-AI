@@ -1,4 +1,3 @@
-import { Braces, GitPullRequest, ShieldCheck } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 
 type Point = [x: number, y: number]
@@ -37,21 +36,15 @@ const PATHS = Array.from({ length: STRANDS }, (_, strand) => {
   return `M${points.join('L')}`
 })
 
-const TILES = [
-  { icon: GitPullRequest, className: 'top-[2%] left-[34%]' },
-  { icon: Braces, className: 'top-[4%] right-[10%]' },
-  { icon: ShieldCheck, className: 'right-[24%] bottom-[2%]' },
-]
-
 /** The signature image: separate threads of work woven into one. */
-export function Ribbon() {
+export function Ribbon({ className }: { className?: string }) {
   const isStill = useReducedMotion()
   return (
-    <div aria-hidden className="relative">
+    <div aria-hidden className={className}>
       <svg viewBox="-40 20 900 430" className="w-full" fill="none">
         <defs>
           <linearGradient id="ribbon" gradientUnits="userSpaceOnUse" x1="120" y1="380" x2="820" y2="140">
-            <stop stopColor="#4338ca" stopOpacity="0" />
+            <stop stopColor="#5b3df0" stopOpacity="0" />
             <stop offset="0.22" stopColor="#8b5cf6" />
             <stop offset="0.45" stopColor="#c26bff" />
             <stop offset="0.7" stopColor="#5b6cff" />
@@ -63,7 +56,7 @@ export function Ribbon() {
             key={path}
             d={path}
             stroke="url(#ribbon)"
-            strokeWidth={1.5}
+            strokeWidth={1.3}
             opacity={0.6 + 0.7 * Math.abs(index / (STRANDS - 1) - 0.5)}
             initial={isStill ? false : { pathLength: 0 }}
             animate={{ pathLength: 1 }}
@@ -71,17 +64,6 @@ export function Ribbon() {
           />
         ))}
       </svg>
-      {TILES.map(({ icon: Icon, className }, index) => (
-        <motion.span
-          key={className}
-          className={`absolute grid size-12 place-content-center rounded-xl border border-line bg-surface/80 text-thread backdrop-blur-sm sm:size-14 ${className}`}
-          initial={isStill ? false : { opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 1 + index * 0.12 }}
-        >
-          <Icon className="size-5 sm:size-6" />
-        </motion.span>
-      ))}
     </div>
   )
 }

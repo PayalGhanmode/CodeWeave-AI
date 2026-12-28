@@ -4,6 +4,7 @@ import { StageBadge } from '@/components/ui/badge'
 import { ButtonLink } from '@/components/ui/button'
 import { Progress } from '@/components/ui/controls'
 import { Panel } from '@/components/ui/panel'
+import { LiveCode } from '@/features/workflows/live-code'
 import type { Stage, Workflow } from '@/types/workspace'
 import { formatCompact, formatDuration, formatTime } from '@/utils/format'
 import { STAGES } from '@/utils/stages'
@@ -16,15 +17,15 @@ export function StageDetail({ workflow, stage }: { workflow: Workflow; stage: St
   return (
     <Panel aria-label={`${label} details`}>
       <div className="flex items-start gap-4">
-        <span className="grid size-14 shrink-0 place-content-center rounded-2xl border border-violet/40 bg-violet/15 text-thread">
-          <Icon className="size-6" aria-hidden />
+        <span className="grid size-10 shrink-0 place-content-center rounded-lg bg-violet/15 text-thread">
+          <Icon className="size-5" aria-hidden />
         </span>
         <div className="min-w-0 grow">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <h2 className="text-lg font-semibold">{stage.key === 'approval' ? 'Your approval' : `${agent} agent`}</h2>
+            <h2 className="font-semibold">{stage.key === 'approval' ? 'Your approval' : `${agent} agent`}</h2>
             {!needsYou && <StageBadge status={stage.status} />}
           </div>
-          <p className="mt-1 text-muted">{duty}</p>
+          <p className="mt-0.5 text-sm text-muted">{duty}</p>
         </div>
       </div>
 
@@ -39,17 +40,20 @@ export function StageDetail({ workflow, stage }: { workflow: Workflow; stage: St
       )}
 
       {stage.key !== 'approval' && stage.status !== 'waiting' && (
-        <div className="mt-6">
-          <div className="mb-2 flex justify-between text-sm">
-            <span className="text-muted">Progress</span>
-            <span className="font-medium tabular-nums">{Math.round(progress * 100)}%</span>
-          </div>
+        <div className="mt-5">
           <Progress value={progress} label={`${label} progress`} />
-          <dl className="mt-5 grid grid-cols-3 gap-3 text-sm">
+          <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+            <Figure label="Done" value={`${Math.round(progress * 100)}%`} />
             <Figure label="Round" value={String(stage.round)} />
             <Figure label="Time" value={formatDuration(stage.elapsedMs)} />
             <Figure label="Tokens" value={formatCompact(stage.tokens)} />
           </dl>
+        </div>
+      )}
+
+      {stage.key === 'development' && stage.status !== 'waiting' && (
+        <div className="mt-5">
+          <LiveCode changes={workflow.results.changes} progress={progress} />
         </div>
       )}
 
@@ -58,7 +62,7 @@ export function StageDetail({ workflow, stage }: { workflow: Workflow; stage: St
           <h3 className="text-sm text-muted">{stage.status === 'running' ? 'Tools in use' : 'Tools'}</h3>
           <ul className="mt-2 flex flex-wrap gap-2">
             {tools.map((tool) => (
-              <li key={tool} className="flex items-center gap-1.5 rounded-full border border-line bg-raised px-3 py-1 text-xs">
+              <li key={tool} className="flex items-center gap-1.5 rounded-md bg-raised px-2 py-1 text-xs">
                 <Wrench className="size-3 text-thread" aria-hidden />
                 {tool}
               </li>
@@ -70,7 +74,7 @@ export function StageDetail({ workflow, stage }: { workflow: Workflow; stage: St
       {stage.log.length > 0 && (
         <div className="mt-6">
           <h3 className="text-sm text-muted">Steps</h3>
-          <ol className="mt-2 space-y-2 rounded-lg border border-line bg-canvas p-3 font-mono text-xs">
+          <ol className="mt-2 space-y-2 rounded-lg border border-line bg-panel p-3 font-mono text-xs">
             {stage.log.map(({ at, text }, index) => (
               <li key={`${at}-${index}`} className="flex gap-4">
                 <time className="shrink-0 text-muted">{formatTime(at)}</time>
@@ -111,9 +115,9 @@ export function StageDetail({ workflow, stage }: { workflow: Workflow; stage: St
 
 function Figure({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg bg-raised/60 px-3 py-2.5">
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="mt-0.5 font-semibold">{value}</dd>
+    <div className="flex gap-1.5">
+      <dt className="text-muted">{label}</dt>
+      <dd className="font-medium tabular-nums">{value}</dd>
     </div>
   )
 }

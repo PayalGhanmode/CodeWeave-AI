@@ -1,72 +1,33 @@
 import { useMutation } from '@tanstack/react-query'
-import { Bell, FlaskConical, LogOut, Menu, Settings, UserRound } from 'lucide-react'
-import { Dialog, DropdownMenu, Popover } from 'radix-ui'
+import { Bell, ChevronsUpDown, FlaskConical, LogOut, Settings, UserRound } from 'lucide-react'
+import { DropdownMenu, Popover } from 'radix-ui'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
-import { Logo } from '@/components/logo'
 import { Button } from '@/components/ui/button'
-import { OrganizationSwitcher } from '@/features/organizations/organization-switcher'
 import { useNow } from '@/hooks/use-now'
 import { useAction, useNotifications } from '@/hooks/use-workspace'
-import { CommandMenu } from '@/layouts/command-menu'
-import { NavigationLinks } from '@/layouts/sidebar'
 import { logout } from '@/services/auth'
 import { markNotificationsRead, resetSampleData } from '@/services/workspace'
 import { useSession } from '@/stores/session'
+import { cn } from '@/utils/cn'
 import { formatAgo } from '@/utils/format'
 
 const popoverStyles = 'z-40 rounded-xl border border-line bg-surface shadow-2xl shadow-black/50'
 
-export function Topbar() {
-  return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-line bg-canvas/85 px-4 backdrop-blur-md sm:gap-3 md:px-8">
-      <MobileNavigation />
-      <CommandMenu />
-      <div className="ml-auto flex items-center gap-1 sm:gap-2">
-        <SampleNotice />
-        <Notifications />
-        <UserMenu />
-      </div>
-    </header>
-  )
-}
-
-function MobileNavigation() {
-  const [isOpen, setIsOpen] = useState(false)
-  return (
-    <Dialog.Root open={isOpen} onOpenChange={setIsOpen}>
-      <Dialog.Trigger asChild>
-        <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open navigation">
-          <Menu aria-hidden />
-        </Button>
-      </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/65" />
-        <Dialog.Content aria-describedby={undefined} className="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] space-y-4 overflow-y-auto border-r border-line bg-surface p-4">
-          <Dialog.Title className="px-1">
-            <Logo />
-          </Dialog.Title>
-          <OrganizationSwitcher />
-          <NavigationLinks onNavigate={() => setIsOpen(false)} />
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
-  )
-}
-
-function SampleNotice() {
+/** `isCompact` shows only the icon. */
+export function SampleNotice({ isCompact = false }: { isCompact?: boolean }) {
   const reset = useAction(resetSampleData, 'Sample data was reset')
   return (
     <Popover.Root>
       <Popover.Trigger asChild>
-        <Button variant="outline" size="sm" className="max-sm:size-10 max-sm:px-0">
+        <Button variant="ghost" className={cn('w-full text-muted', isCompact ? 'w-9 px-0' : 'justify-start px-2.5')}>
           <FlaskConical aria-hidden />
-          <span className="max-sm:sr-only">Sample data</span>
+          <span className={isCompact ? 'sr-only' : undefined}>Sample data</span>
         </Button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="end" sideOffset={8} className={`${popoverStyles} w-80 max-w-[calc(100vw-2rem)] p-4 text-sm`}>
+        <Popover.Content align="start" collisionPadding={12} sideOffset={8} className={`${popoverStyles} w-80 max-w-[calc(100vw-2rem)] p-4 text-sm`}>
           <p className="font-medium">You are exploring with sample data</p>
           <p className="mt-1.5 text-muted">
             Repositories, workflows and analytics are examples, and agents are simulated at 6 times normal speed. Your account, organizations and members are real.
@@ -80,7 +41,7 @@ function SampleNotice() {
   )
 }
 
-function Notifications() {
+export function Notifications() {
   const { data = [] } = useNotifications()
   const [isOpen, setIsOpen] = useState(false)
   const markRead = useAction(markNotificationsRead)
@@ -102,7 +63,7 @@ function Notifications() {
         </Button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="end" sideOffset={8} className={`${popoverStyles} w-88 max-w-[calc(100vw-2rem)] p-2`}>
+        <Popover.Content align="start" collisionPadding={12} sideOffset={8} className={`${popoverStyles} w-88 max-w-[calc(100vw-2rem)] p-2`}>
           <h2 className="px-3 pt-2 pb-1 text-sm font-medium">Notifications</h2>
           {data.length === 0 && <p className="px-3 py-4 text-sm text-muted">Approvals and failures will show up here.</p>}
           <ul className="max-h-96 overflow-y-auto">
@@ -129,17 +90,23 @@ function Notifications() {
 
 const itemStyles = 'flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm outline-none data-highlighted:bg-raised [&_svg]:size-4 [&_svg]:text-muted'
 
-function UserMenu() {
+export function UserMenu({ isCompact = false }: { isCompact?: boolean }) {
   const user = useSession((state) => state.user)
   const signOut = useMutation({ mutationFn: logout, onError: (error) => toast.error(`You are still signed in. ${error.message}`) })
 
   return (
     <DropdownMenu.Root>
-      <DropdownMenu.Trigger aria-label="Account menu" className="grid size-9 shrink-0 place-content-center rounded-full bg-action text-sm font-semibold text-white">
-        {user?.name.charAt(0).toUpperCase()}
+      <DropdownMenu.Trigger aria-label="Account menu" className={cn('flex h-11 items-center gap-2.5 rounded-lg text-left text-sm transition-colors hover:bg-raised', isCompact ? 'px-1.5' : 'w-full px-2')}>
+        <span className="grid size-7 shrink-0 place-content-center rounded-full bg-violet/25 text-xs font-semibold text-thread">{user?.name.charAt(0).toUpperCase()}</span>
+        {!isCompact && (
+          <>
+            <span className="min-w-0 grow truncate font-medium">{user?.name}</span>
+            <ChevronsUpDown className="size-4 shrink-0 text-muted" aria-hidden />
+          </>
+        )}
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align="end" sideOffset={8} className={`${popoverStyles} w-60 p-1.5`}>
+        <DropdownMenu.Content align="start" collisionPadding={12} sideOffset={8} className={`${popoverStyles} w-60 p-1.5`}>
           <div className="px-3 py-2 text-sm">
             <p className="truncate font-medium">{user?.name}</p>
             <p className="truncate text-muted">{user?.email}</p>

@@ -10,7 +10,7 @@ export function QualityScore({ results }: { results: WorkflowResults }) {
   const severity = countBySeverity(findings)
   const passed = tests.filter(({ status }) => status === 'passed').length
   return (
-    <div className="flex flex-wrap items-center gap-x-10 gap-y-6">
+    <div className="@container flex flex-wrap items-center gap-x-10 gap-y-6">
       <svg viewBox="0 0 128 128" className="size-36 shrink-0" role="img" aria-label={`Quality score ${score} out of 100`}>
         <circle cx="64" cy="64" r={RADIUS} fill="none" strokeWidth="9" className="stroke-raised" />
         <circle cx="64" cy="64" r={RADIUS} fill="none" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${(score / 100) * LENGTH} ${LENGTH}`} transform="rotate(-90 64 64)" className={color} />
@@ -21,7 +21,7 @@ export function QualityScore({ results }: { results: WorkflowResults }) {
           Quality score
         </text>
       </svg>
-      <dl className="grid grow grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
+      <dl className="grid grow grid-cols-2 gap-x-8 gap-y-4 @2xl:grid-cols-4">
         {[
           ['Critical', severity.critical],
           ['Major', severity.major],
@@ -30,7 +30,7 @@ export function QualityScore({ results }: { results: WorkflowResults }) {
         ].map(([label, value]) => (
           <div key={label}>
             <dt className="text-sm text-muted">{label}</dt>
-            <dd className="mt-1 text-2xl font-semibold">{value}</dd>
+            <dd className="mt-0.5 text-xl font-semibold tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>

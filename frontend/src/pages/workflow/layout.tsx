@@ -46,7 +46,7 @@ function WorkflowHeader({ workflow }: { workflow: Workflow }) {
           <h1 className="text-2xl font-semibold tracking-tight">{workflow.title}</h1>
           <WorkflowBadge status={workflow.status} />
         </div>
-        <p className="mt-1.5 max-w-prose text-muted">{workflow.description}</p>
+        <p className="mt-1 max-w-prose text-sm text-muted">{workflow.description}</p>
         <p className="mt-2 font-mono text-xs text-muted">
           {workflow.repositoryName} / {workflow.branch}
         </p>
@@ -55,11 +55,11 @@ function WorkflowHeader({ workflow }: { workflow: Workflow }) {
         <dl className="flex gap-6 text-sm">
           <div>
             <dt className="text-muted">Agent time</dt>
-            <dd className="mt-0.5 text-lg font-semibold tabular-nums">{formatDuration(activeTime(workflow))}</dd>
+            <dd className="mt-0.5 font-semibold tabular-nums">{formatDuration(activeTime(workflow))}</dd>
           </div>
           <div>
             <dt className="text-muted">Tokens</dt>
-            <dd className="mt-0.5 text-lg font-semibold tabular-nums">{formatCompact(totalTokens(workflow))}</dd>
+            <dd className="mt-0.5 font-semibold tabular-nums">{formatCompact(totalTokens(workflow))}</dd>
           </div>
         </dl>
         {workflow.status === 'running' && (
@@ -105,11 +105,11 @@ function WorkflowTabs({ workflow }: { workflow: Workflow }) {
           to={path}
           end
           className={({ isActive }) =>
-            cn('-mb-px flex h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm transition-colors', isActive ? 'border-violet font-medium text-ink' : 'border-transparent text-muted hover:text-ink')
+            cn('-mb-px flex h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm transition-colors', isActive ? 'border-ink font-medium text-ink' : 'border-transparent text-muted hover:text-ink')
           }
         >
           {label}
-          {count !== null && <span className="rounded-full bg-raised px-2 text-xs leading-5 text-muted">{count}</span>}
+          {count !== null && <span className="rounded-md bg-raised px-1.5 text-xs leading-5 text-muted">{count}</span>}
         </NavLink>
       ))}
     </nav>

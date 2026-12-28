@@ -14,10 +14,10 @@ export function AuthLayout() {
           <Outlet />
         </main>
       </div>
-      <aside className="flex flex-col justify-center gap-10 overflow-hidden border-l border-line bg-surface p-12 max-lg:hidden">
-        <Ribbon />
-        <p className="max-w-md text-3xl font-semibold tracking-tight text-balance">
-          Agents do the work. <span className="text-brand">You make the call.</span>
+      <aside className="relative m-3 flex flex-col justify-end overflow-hidden rounded-2xl border border-line bg-surface p-12 lit max-lg:hidden">
+        <Ribbon className="absolute top-[14%] -right-32 w-[58rem]" />
+        <p className="relative max-w-md text-4xl leading-tight font-semibold tracking-[-0.03em]">
+          Agents do the work. <span className="block text-muted">You make the call.</span>
         </p>
       </aside>
     </div>

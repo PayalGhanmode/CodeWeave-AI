@@ -13,7 +13,7 @@ const SECTIONS = [
 export function SettingsLayout() {
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
-      <nav aria-label="Settings" className="flex gap-1 overflow-x-auto max-lg:border-b max-lg:border-line max-lg:pb-3 lg:sticky lg:top-24 lg:flex-col">
+      <nav aria-label="Settings" className="flex gap-1 overflow-x-auto max-lg:border-b max-lg:border-line max-lg:pb-3 lg:sticky lg:top-7 lg:flex-col">
         {SECTIONS.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}

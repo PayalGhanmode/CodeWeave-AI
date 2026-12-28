@@ -13,7 +13,7 @@ export function PublicLayout() {
   const isSignedIn = useSession((state) => state.status === 'signed-in')
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-line/60 bg-canvas/85 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-line/70 bg-canvas/80 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-5 md:px-8">
           <Link to="/" className="rounded-lg">
             <Logo />

@@ -9,13 +9,13 @@ const styles = cva(
   {
     variants: {
       variant: {
-        primary: 'bg-action text-white shadow-sm shadow-violet/25 hover:brightness-115',
-        outline: 'border border-line bg-surface text-ink hover:border-line-strong/60 hover:bg-raised',
+        primary: 'bg-action text-white hover:brightness-112',
+        outline: 'border border-line bg-surface text-ink lit hover:border-line-strong/50 hover:bg-raised',
         ghost: 'text-muted hover:bg-raised hover:text-ink',
-        danger: 'border border-failed/50 bg-failed/10 text-failed hover:bg-failed/20',
+        danger: 'border border-line bg-surface text-failed lit hover:border-failed/50 hover:bg-failed/10',
         approve: 'bg-passed text-canvas hover:brightness-110',
       },
-      size: { lg: 'h-11 px-5', md: 'h-10 px-4', sm: 'h-9 px-3', icon: 'size-10' },
+      size: { lg: 'h-11 px-5', md: 'h-9 px-3.5 max-sm:h-10', sm: 'h-8 px-2.5 max-sm:h-9', icon: 'size-9 max-sm:size-10' },
     },
     defaultVariants: { variant: 'primary', size: 'md' },
   },

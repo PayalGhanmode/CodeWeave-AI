@@ -27,9 +27,8 @@ export function ChartCard<Row>({ title, note, series, rows, rowLabel, value, chi
   return (
     <Panel className={className}>
       <PanelHeader title={title} note={note}>
-        <Button variant="ghost" size="sm" className="-my-1" onClick={() => setIsTable(!isTable)}>
+        <Button variant="ghost" size="icon" className="-my-1.5 -mr-1.5" aria-label={isTable ? `Show ${title} as a chart` : `Show ${title} as a table`} title={isTable ? 'Show chart' : 'Show table'} onClick={() => setIsTable(!isTable)}>
           <Icon aria-hidden />
-          {isTable ? 'Show chart' : 'Show table'}
         </Button>
       </PanelHeader>
       {isTable ? (

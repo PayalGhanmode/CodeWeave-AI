@@ -6,16 +6,16 @@ import { cn } from '@/utils/cn'
 type Tone = 'passed' | 'waiting' | 'failed' | 'active' | 'neutral'
 
 const TONES: Record<Tone, string> = {
-  passed: 'border-passed/35 bg-passed/10 text-passed',
-  waiting: 'border-waiting/35 bg-waiting/10 text-waiting',
-  failed: 'border-failed/35 bg-failed/10 text-failed',
-  active: 'border-violet/50 bg-violet/15 text-thread',
-  neutral: 'border-line bg-raised text-muted',
+  passed: 'bg-passed/10 text-passed',
+  waiting: 'bg-waiting/10 text-waiting',
+  failed: 'bg-failed/10 text-failed',
+  active: 'bg-violet/16 text-thread',
+  neutral: 'bg-raised text-muted',
 }
 
 export function Badge({ tone = 'neutral', icon: Icon, children }: { tone?: Tone; icon?: LucideIcon; children: ReactNode }) {
   return (
-    <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap', TONES[tone])}>
+    <span className={cn('inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs leading-4 font-medium whitespace-nowrap', TONES[tone])}>
       {Icon && <Icon className="size-3.5" aria-hidden />}
       {children}
     </span>

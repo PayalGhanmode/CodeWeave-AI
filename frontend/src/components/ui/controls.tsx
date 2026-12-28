@@ -55,7 +55,7 @@ interface FilterProps<T extends string> {
 /** A row of mutually exclusive filters. */
 export function FilterBar<T extends string>({ label, value, options, onChange }: FilterProps<T>) {
   return (
-    <div role="group" aria-label={label} className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-lg border border-line bg-surface p-1">
+    <div role="group" aria-label={label} className="flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-lg border border-line bg-surface p-0.5 lit">
       {options.map((option) => (
         <button
           key={option.value}
@@ -63,7 +63,7 @@ export function FilterBar<T extends string>({ label, value, options, onChange }:
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
           className={cn(
-            'h-8 shrink-0 rounded-md px-3 text-sm whitespace-nowrap transition-colors',
+            'h-7.5 shrink-0 rounded-md px-2.5 text-sm whitespace-nowrap transition-colors max-sm:h-9',
             option.value === value ? 'bg-raised font-medium text-ink' : 'text-muted hover:text-ink',
           )}
         >
@@ -77,7 +77,7 @@ export function FilterBar<T extends string>({ label, value, options, onChange }:
 export function Progress({ value, label }: { value: number; label: string }) {
   const percent = Math.round(value * 100)
   return (
-    <div role="progressbar" aria-label={label} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} className="h-2 overflow-hidden rounded-full bg-violet/20">
+    <div role="progressbar" aria-label={label} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} className="h-1 overflow-hidden rounded-full bg-raised">
       <div className="h-full rounded-full bg-violet transition-[width] duration-500" style={{ width: `${percent}%` }} />
     </div>
   )
