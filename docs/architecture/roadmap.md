@@ -1,6 +1,6 @@
 # Roadmap
 
-Phase 1 is in review. Phases 2 to 7 are planned, and no application code exists yet.
+Phase 1 is approved and phase 2 is built. Phases 3 to 7 are planned.
 
 The first goal is one complete path: connect a small Django repository, submit a requirement, analyse, plan, generate code, test, review, approve and open a real pull request. Everything else follows that.
 
