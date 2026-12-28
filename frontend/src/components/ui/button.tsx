@@ -5,16 +5,17 @@ import type { ComponentProps } from 'react'
 import { cn } from '@/utils/cn'
 
 const styles = cva(
-  'inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-colors duration-150 disabled:opacity-60 [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex shrink-0 items-center justify-center gap-2 rounded-lg text-sm font-medium whitespace-nowrap transition duration-150 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
-        primary: 'bg-thread text-canvas hover:bg-[#95afff]',
-        outline: 'border border-line bg-surface text-ink hover:bg-raised',
+        primary: 'bg-action text-white shadow-sm shadow-violet/25 hover:brightness-115',
+        outline: 'border border-line bg-surface text-ink hover:border-line-strong/60 hover:bg-raised',
         ghost: 'text-muted hover:bg-raised hover:text-ink',
-        danger: 'bg-failed text-canvas hover:bg-[#f8a3a3]',
+        danger: 'border border-failed/50 bg-failed/10 text-failed hover:bg-failed/20',
+        approve: 'bg-passed text-canvas hover:brightness-110',
       },
-      size: { md: 'h-10 px-4', sm: 'h-9 px-3', icon: 'size-10' },
+      size: { lg: 'h-11 px-5', md: 'h-10 px-4', sm: 'h-9 px-3', icon: 'size-10' },
     },
     defaultVariants: { variant: 'primary', size: 'md' },
   },

@@ -7,8 +7,8 @@ import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Field, inputStyles } from '@/components/ui/field'
+import { PageHeading } from '@/components/ui/panel'
 import { useOrganizations } from '@/hooks/use-organizations'
-import { PageHeading } from '@/layouts/app-layout'
 import { addMember, changeRole, cursorFrom, listMembers, removeMember } from '@/services/organizations'
 import { useSession } from '@/stores/session'
 import type { Member, Organization, Role } from '@/types/api'
@@ -62,9 +62,7 @@ function Members({ organization }: { organization: Organization }) {
 
   return (
     <>
-      <PageHeading title="Members">
-        Admins manage members and repositories. Members run agents and approve changes. Viewers can only look.
-      </PageHeading>
+      <PageHeading title="Members" note="Admins manage members and repositories. Members run agents and approve changes. Viewers can only look." />
 
       {roles.length > 0 && <AddMemberForm organizationId={organization.id} roles={roles} onAdded={refresh} />}
       {updateRole.error && (

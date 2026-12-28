@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ComponentType } from 'react'
-import { createBrowserRouter, Outlet } from 'react-router'
+import { createBrowserRouter, Navigate, Outlet } from 'react-router'
 import { RequireNoSession, RequireSession } from '@/routes/guards'
 import { RouteError } from '@/routes/route-error'
 
@@ -8,6 +8,11 @@ function screen<K extends string>(load: () => Promise<Record<K, ComponentType>>,
   const Screen: ComponentType = lazy<ComponentType>(async () => ({ default: (await load())[name] }))
   return <Screen />
 }
+
+const authLayout = screen(() => import('@/layouts/auth-layout'), 'AuthLayout')
+const repositories = () => import('@/pages/repositories')
+const approvals = () => import('@/pages/approvals')
+const results = () => import('@/pages/workflow/results')
 
 export const routes = [
   {
@@ -18,12 +23,18 @@ export const routes = [
     ),
     errorElement: <RouteError />,
     children: [
-      { path: '/', element: screen(() => import('@/pages/landing'), 'LandingPage') },
+      {
+        element: screen(() => import('@/layouts/public-layout'), 'PublicLayout'),
+        children: [
+          { path: '/', element: screen(() => import('@/pages/landing'), 'LandingPage') },
+          { path: '/features', element: screen(() => import('@/pages/features'), 'FeaturesPage') },
+        ],
+      },
       {
         element: <RequireNoSession />,
         children: [
           {
-            element: screen(() => import('@/layouts/auth-layout'), 'AuthLayout'),
+            element: authLayout,
             children: [
               { path: '/login', element: screen(() => import('@/pages/login'), 'LoginPage') },
               { path: '/register', element: screen(() => import('@/pages/register'), 'RegisterPage') },
@@ -33,10 +44,7 @@ export const routes = [
         ],
       },
       // Open to signed-in users too, since the link arrives by email.
-      {
-        element: screen(() => import('@/layouts/auth-layout'), 'AuthLayout'),
-        children: [{ path: '/reset-password', element: screen(() => import('@/pages/reset-password'), 'ResetPasswordPage') }],
-      },
+      { element: authLayout, children: [{ path: '/reset-password', element: screen(() => import('@/pages/reset-password'), 'ResetPasswordPage') }] },
       {
         path: '/app',
         element: <RequireSession />,
@@ -44,9 +52,39 @@ export const routes = [
           {
             element: screen(() => import('@/layouts/app-layout'), 'AppLayout'),
             children: [
-              { index: true, element: screen(() => import('@/pages/overview'), 'OverviewPage') },
-              { path: 'members', element: screen(() => import('@/pages/members'), 'MembersPage') },
-              { path: 'profile', element: screen(() => import('@/pages/profile'), 'ProfilePage') },
+              { index: true, element: screen(() => import('@/pages/dashboard'), 'DashboardPage') },
+              { path: 'repositories', element: screen(repositories, 'RepositoriesPage') },
+              { path: 'repositories/connect', element: screen(repositories, 'ConnectRepositoryPage') },
+              { path: 'repositories/:repositoryId', element: screen(repositories, 'RepositoryDetailPage') },
+              { path: 'tasks/new', element: screen(() => import('@/pages/new-task'), 'NewTaskPage') },
+              { path: 'workflows', element: screen(() => import('@/pages/workflows'), 'WorkflowsPage') },
+              {
+                path: 'workflows/:workflowId',
+                element: screen(() => import('@/pages/workflow/layout'), 'WorkflowLayout'),
+                children: [
+                  { index: true, element: screen(() => import('@/pages/workflow/live'), 'LiveWorkspacePage') },
+                  { path: 'changes', element: screen(results, 'ChangesPage') },
+                  { path: 'tests', element: screen(results, 'TestsPage') },
+                  { path: 'review', element: screen(results, 'ReviewPage') },
+                  { path: 'security', element: screen(results, 'SecurityPage') },
+                ],
+              },
+              { path: 'approvals', element: screen(approvals, 'ApprovalsPage') },
+              { path: 'approvals/:workflowId', element: screen(approvals, 'ApprovalDetailPage') },
+              { path: 'pull-requests', element: screen(() => import('@/pages/pull-requests'), 'PullRequestsPage') },
+              { path: 'analytics', element: screen(() => import('@/pages/analytics'), 'AnalyticsPage') },
+              {
+                path: 'settings',
+                element: screen(() => import('@/pages/settings/layout'), 'SettingsLayout'),
+                children: [
+                  { index: true, element: <Navigate to="/app/settings/profile" replace /> },
+                  { path: 'profile', element: screen(() => import('@/pages/settings/profile'), 'ProfilePage') },
+                  { path: 'members', element: screen(() => import('@/pages/settings/members'), 'MembersPage') },
+                  { path: 'models', element: screen(() => import('@/pages/settings/models'), 'ModelsPage') },
+                  { path: 'agents', element: screen(() => import('@/pages/settings/agents'), 'AgentsPage') },
+                  { path: 'mcp', element: screen(() => import('@/pages/settings/mcp'), 'McpPage') },
+                ],
+              },
             ],
           },
         ],

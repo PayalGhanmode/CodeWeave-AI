@@ -21,7 +21,7 @@ test('an admin cannot edit the owner or grant ownership', async () => {
     'GET /organizations/': [200, as('admin')],
     [`GET ${MEMBERS}`]: [200, page([member('u1', 'Ada', 'admin'), member('u2', 'Grace', 'owner')])],
   })
-  renderAt('/app/members')
+  renderAt('/app/settings/members')
   const adaRole = await screen.findByLabelText('Role for Ada')
   expect(within(adaRole).queryByRole('option', { name: 'Owner' })).toBeNull()
   expect(screen.queryByLabelText('Role for Grace')).toBeNull()
@@ -34,7 +34,7 @@ test('a viewer sees members and can only leave', async () => {
     'GET /organizations/': [200, as('viewer')],
     [`GET ${MEMBERS}`]: [200, page([member('u1', 'Ada', 'viewer'), member('u2', 'Grace', 'owner')])],
   })
-  renderAt('/app/members')
+  renderAt('/app/settings/members')
   expect(await screen.findByText('grace@example.com')).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Add member' })).toBeNull()
   expect(screen.getByRole('button', { name: 'Leave Acme' })).toBeEnabled()
@@ -47,7 +47,7 @@ test('removing a member asks first, and a refusal is shown in the dialog', async
     [`GET ${MEMBERS}`]: [200, page([member('u1', 'Ada', 'owner'), member('u2', 'Grace', 'member')])],
     [`DELETE ${MEMBERS}m-u2/`]: [409, apiError('conflict', 'This cannot be done.')],
   })
-  renderAt('/app/members')
+  renderAt('/app/settings/members')
   await userEvent.click(await screen.findByRole('button', { name: 'Remove Grace' }))
   const dialog = await screen.findByRole('dialog', { name: 'Remove Grace?' })
   expect(calls.some(({ method }) => method === 'DELETE')).toBe(false)
@@ -62,7 +62,7 @@ test('more members load from the next page', async () => {
     [`GET ${MEMBERS}`]: [200, page([member('u1', 'Ada', 'viewer')], `http://api/x/?cursor=a%3D`)],
     [`GET ${MEMBERS}?cursor=a%3D`]: [200, page([member('u2', 'Grace', 'owner')])],
   })
-  renderAt('/app/members')
+  renderAt('/app/settings/members')
   await userEvent.click(await screen.findByRole('button', { name: 'Show more' }))
   expect(await screen.findByText('grace@example.com')).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()

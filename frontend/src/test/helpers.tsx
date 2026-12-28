@@ -1,6 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { createMemoryRouter, parsePath, RouterProvider } from 'react-router'
 import { vi } from 'vitest'
 import { routes } from '@/routes'
 import { queryClient } from '@/services/query-client'
@@ -14,7 +14,7 @@ export function signInAs(user: User) {
 }
 
 export function renderAt(path: string, state?: unknown) {
-  const router = createMemoryRouter(routes, { initialEntries: [{ pathname: path.split('#')[0], hash: path.split('#')[1] ? `#${path.split('#')[1]}` : '', state }] })
+  const router = createMemoryRouter(routes, { initialEntries: [{ ...parsePath(path), state }] })
   render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />

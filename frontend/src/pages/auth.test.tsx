@@ -10,11 +10,11 @@ test('signing in returns the user to the page they asked for', async () => {
     'POST /auth/login/': [200, { access: 'token-1', user: ada }],
     'GET /organizations/': [200, organizations],
   })
-  const router = renderAt('/app/profile')
+  const router = renderAt('/app/settings/profile')
   await userEvent.type(await screen.findByLabelText('Email'), 'ada@example.com')
   await userEvent.type(screen.getByLabelText('Password'), 'correct-horse{Enter}')
   expect(await screen.findByRole('heading', { name: 'Profile' })).toBeVisible()
-  expect(router.state.location.pathname).toBe('/app/profile')
+  expect(router.state.location.pathname).toBe('/app/settings/profile')
 })
 
 test('a wrong password shows the server message', async () => {
@@ -56,7 +56,7 @@ test('signing out returns to sign in', async () => {
   signInAs(ada)
   mockApi({ 'GET /organizations/': [200, organizations], 'POST /auth/logout/': [204] })
   renderAt('/app')
-  const [button] = await screen.findAllByRole('button', { name: 'Sign out' })
-  if (button) await userEvent.click(button)
+  await userEvent.click(await screen.findByRole('button', { name: 'Account menu' }))
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Sign out' }))
   expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeVisible()
 })

@@ -14,7 +14,9 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
-    setupFiles: './src/test/setup.ts',
+    setupFiles: './src/test/setup.tsx',
     restoreMocks: true,
+    // Screens load on demand, so the first one in a cold worker can take a few seconds.
+    testTimeout: 20_000,
   },
 })

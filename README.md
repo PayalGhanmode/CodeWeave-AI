@@ -10,11 +10,13 @@ CodeWeave AI is a multi-agent software engineering platform in development. A us
 |---|---|
 | Accounts, sessions, password reset | working |
 | Organizations, members, roles, audit log | working |
-| Design system, landing page, app shell | working |
+| Landing page, dashboard and all product screens | working, with sample data |
 | GitHub connection, indexing, search, MCP | planned, phase 3 |
 | Agents, workflows, sandbox, pull requests | planned, phases 4 and 5 |
 
 See the [architecture overview](docs/architecture/overview.md) and [roadmap](docs/architecture/roadmap.md).
+
+The screens for repositories, workflows, approvals, analytics, models, agents and MCP servers use sample data and a simulated agent run. It lives in `frontend/src/mocks`, and only `frontend/src/services` may import it, so the real API can replace it without changing the screens. Accounts, profile and members are real.
 
 ## Run it locally
 

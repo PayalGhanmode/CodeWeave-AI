@@ -1,91 +1,104 @@
+import { ArrowRight, FolderSearch, GitPullRequest, Network, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router'
-import { Logo } from '@/components/logo'
 import { ButtonLink } from '@/components/ui/button'
-import { Weave } from '@/components/weave'
+import { LiveDemo } from '@/features/landing/demo'
+import { Ribbon } from '@/features/landing/ribbon'
 import { useSession } from '@/stores/session'
 
-const AGENTS = [
-  ['Requirement Analyst', 'Turns a request into acceptance criteria, and asks when something is unclear.'],
-  ['Repository Analyst', 'Finds the code that matters and cites the file and line.'],
-  ['Planner', 'Breaks the work into ordered tasks.'],
-  ['Developer', 'Proposes changes that follow the conventions already in your code.'],
-  ['Tester', 'Writes tests and runs them in an isolated container.'],
-  ['Code Reviewer', 'Looks for bugs, weak error handling and missing coverage.'],
-  ['Security', 'Combines scanners with review, and rates each finding.'],
-  ['Documentation', 'Keeps docstrings and guides in step with the change.'],
+const HIGHLIGHTS = [
+  { icon: Network, title: 'A team, not a chatbot', text: 'Ten stages, each with one job and a clear result.' },
+  { icon: FolderSearch, title: 'Reads your code first', text: 'Agents cite the file and line behind each decision.' },
+  { icon: ShieldCheck, title: 'Tests in isolation', text: 'Generated code runs in containers without secrets.' },
+  { icon: GitPullRequest, title: 'Ends in a pull request', text: 'Your team reviews and merges as usual.' },
 ]
 
-const PRINCIPLES = [
-  ['Nothing ships without you', 'Approval covers the exact diff you read. If a single line changes afterwards, it needs a new approval.'],
-  ['Generated code stays contained', 'Tests run in throwaway containers without network access or secrets.'],
-  ['Your code goes where you allow', 'Private repositories are blocked from outside models until an admin agrees, one repository at a time.'],
+const STACK = [
+  ['Interface', 'React, TypeScript, Tailwind CSS'],
+  ['Application', 'Django, REST Framework, Celery, Redis'],
+  ['Agents', 'LangGraph, LangChain, Gemini'],
+  ['Tools', 'Model Context Protocol servers'],
+  ['Code search', 'PostgreSQL, pgvector, BM25'],
 ]
 
 export function LandingPage() {
   const isSignedIn = useSession((state) => state.status === 'signed-in')
-  const primary = isSignedIn ? { to: '/app', label: 'Open workspace' } : { to: '/register', label: 'Create an account' }
+  const start = isSignedIn ? '/app' : '/register'
 
   return (
-    <div className="mx-auto max-w-6xl px-5 md:px-8">
-      <header className="flex items-center justify-between py-5">
-        <Logo />
-        {!isSignedIn && (
-          <ButtonLink variant="ghost" className="-mr-4">
-            <Link to="/login">Sign in</Link>
-          </ButtonLink>
-        )}
-      </header>
-
-      <main>
-        <section className="pt-12 pb-8 md:pt-20">
-          <h1 className="max-w-4xl text-4xl leading-[1.08] font-semibold tracking-tight md:text-6xl">
-            From requirement to pull request, with you holding the last thread.
-          </h1>
-          <p className="mt-6 max-w-2xl text-lg text-muted">
-            CodeWeave AI is a team of specialized agents that reads your repository, plans a change, writes it, tests it
-            and reviews it. Then it stops and waits for you.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
-            <ButtonLink>
-              <Link to={primary.to}>{primary.label}</Link>
-            </ButtonLink>
-            <p className="text-sm text-muted">In development. Accounts and teams work today; agents come next.</p>
+    <>
+      <section className="mx-auto max-w-7xl overflow-x-clip px-5 pt-12 pb-16 md:px-8 md:pt-16">
+        <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+          <div>
+            <h1 className="text-5xl leading-[1.04] font-semibold tracking-tight md:text-7xl">
+              Code<span className="text-brand">Weave AI</span>
+            </h1>
+            <p className="mt-5 text-2xl font-medium text-balance">Intelligent agents. Collaborative engineering.</p>
+            <p className="mt-3 max-w-lg text-lg text-muted">
+              Describe a change. A team of AI agents plans it, writes it, tests it and reviews it, then waits for you to approve the pull request.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <ButtonLink size="lg">
+                <Link to={start}>
+                  {isSignedIn ? 'Open your workspace' : 'Start building'}
+                  <ArrowRight aria-hidden />
+                </Link>
+              </ButtonLink>
+              <ButtonLink size="lg" variant="outline">
+                <a href="#product">Watch a run</a>
+              </ButtonLink>
+            </div>
+            <p className="mt-5 text-sm text-muted">In development. You can explore everything with sample data today.</p>
           </div>
-        </section>
+          <Ribbon />
+        </div>
+        <ul className="mt-12 grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+          {HIGHLIGHTS.map(({ icon: Icon, title, text }) => (
+            <li key={title} className="bg-surface p-5">
+              <Icon className="size-5 text-thread" aria-hidden />
+              <h2 className="mt-3 font-semibold">{title}</h2>
+              <p className="mt-1 text-sm text-muted">{text}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-        <section aria-label="How a run flows" className="pt-6 pb-14 md:pb-20">
-          <Weave />
-        </section>
+      <section id="product" className="scroll-mt-16 border-t border-line py-16 md:py-24">
+        <div className="mx-auto max-w-7xl px-5 md:px-8">
+          <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">Watch agents build a feature</h2>
+          <p className="mt-3 mb-8 max-w-2xl text-lg text-muted">
+            This is the real workspace playing a simulated run. The first tests fail, the work goes back to the Developer agent, and nothing is published until you approve it.
+          </p>
+          <LiveDemo />
+        </div>
+      </section>
 
-        <section className="grid gap-8 border-t border-line py-16 md:grid-cols-[1fr_2fr] md:py-24">
-          <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">Each agent answers for one thing</h2>
-          <dl className="divide-y divide-line">
-            {AGENTS.map(([name, duty]) => (
-              <div key={name} className="grid gap-1 py-4 first:pt-0 sm:grid-cols-[12rem_1fr] sm:gap-6">
-                <dt className="font-medium">{name}</dt>
-                <dd className="text-muted">{duty}</dd>
+      <section id="stack" className="scroll-mt-16 border-t border-line py-16 md:py-24">
+        <div className="mx-auto grid max-w-7xl gap-8 px-5 md:px-8 lg:grid-cols-[1fr_1.6fr]">
+          <div>
+            <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">Built on open tools</h2>
+            <p className="mt-3 text-lg text-muted">Free tiers and open source first, with room to change model providers.</p>
+          </div>
+          <dl className="divide-y divide-line border-y border-line">
+            {STACK.map(([layer, tools]) => (
+              <div key={layer} className="grid gap-1 py-4 sm:grid-cols-[10rem_1fr]">
+                <dt className="text-muted">{layer}</dt>
+                <dd className="font-medium">{tools}</dd>
               </div>
             ))}
           </dl>
-        </section>
+        </div>
+      </section>
 
-        <section className="border-t border-line py-16 md:py-24">
-          <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">Designed around your control</h2>
-          <div className="mt-10 grid gap-10 md:grid-cols-3">
-            {PRINCIPLES.map(([title, text]) => (
-              <div key={title}>
-                <h3 className="font-medium">{title}</h3>
-                <p className="mt-2 text-muted">{text}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-      </main>
-
-      <footer className="flex flex-wrap justify-between gap-3 border-t border-line py-8 text-sm text-muted">
-        <span>CodeWeave AI</span>
-        <span>Built with Django, LangGraph, MCP and React</span>
-      </footer>
-    </div>
+      <section className="border-t border-line bg-[radial-gradient(ellipse_at_bottom,rgb(109_63_232/0.28),transparent_65%)] px-5 py-20 text-center md:py-28">
+        <h2 className="text-3xl font-semibold tracking-tight md:text-5xl">Give your agents their first task</h2>
+        <p className="mx-auto mt-4 max-w-xl text-lg text-muted">Create an account and explore a full workspace with sample repositories and runs.</p>
+        <ButtonLink size="lg" className="mt-8">
+          <Link to={start}>
+            {isSignedIn ? 'Open your workspace' : 'Create an account'}
+            <ArrowRight aria-hidden />
+          </Link>
+        </ButtonLink>
+      </section>
+    </>
   )
 }
