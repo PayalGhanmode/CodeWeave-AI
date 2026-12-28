@@ -107,7 +107,7 @@ function WorkflowTabs({ workflow }: { workflow: Workflow }) {
     ['security', 'Security', hasFinished(workflow, 'security') ? security : null],
   ]
   return (
-    <nav aria-label="Workflow" className="mt-6 mb-6 flex gap-1 overflow-x-auto border-b border-line">
+    <nav aria-label="Workflow" className="mt-6 mb-6 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line">
       {tabs.map(([path, label, count]) => (
         <NavLink
           key={label}

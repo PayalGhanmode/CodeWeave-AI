@@ -57,7 +57,7 @@ interface FilterProps<T extends string> {
 export function FilterBar<T extends string>({ label, value, options, onChange }: FilterProps<T>) {
   const pillId = useId()
   return (
-    <div role="group" aria-label={label} className="flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-lg border border-line bg-surface p-0.5 lit">
+    <div role="group" aria-label={label} className="flex w-fit max-w-full gap-0.5 overflow-x-auto overflow-y-hidden rounded-lg border border-line bg-surface p-0.5 lit">
       {options.map((option) => (
         <button
           key={option.value}

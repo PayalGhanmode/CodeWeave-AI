@@ -34,6 +34,10 @@
     color-scheme: dark;
     scroll-behavior: smooth;
   }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
   body {
     @apply bg-canvas font-sans text-ink antialiased;
   }
