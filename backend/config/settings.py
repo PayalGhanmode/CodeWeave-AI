@@ -124,6 +124,8 @@ REST_FRAMEWORK = {
         "add_member": "30/hour",
         "github": "120/min",
         "github_search": "30/min",
+        "index_repository": "30/hour",
+        "code_search": "60/min",
         "create_workflow": "30/hour",
     },
     "EXCEPTION_HANDLER": "core.exceptions.exception_handler",

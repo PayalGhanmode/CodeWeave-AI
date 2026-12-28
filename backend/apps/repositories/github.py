@@ -13,7 +13,7 @@ import math
 import time
 from collections.abc import Callable
 from http.client import HTTPException, HTTPSConnection
-from typing import Any
+from typing import IO, Any
 from urllib.parse import quote, urlencode, urlsplit
 
 from django.conf import settings
@@ -23,6 +23,8 @@ from rest_framework.exceptions import APIException, NotFound
 logger = logging.getLogger(__name__)
 
 HOST = "api.github.com"
+ARCHIVE_HOST = "codeload.github.com"
+MAX_ARCHIVE_BYTES = 80 * 1024 * 1024
 FRESH_SECONDS = 15 * 60
 KEEP_SECONDS = 2 * 60 * 60
 MAX_RESPONSE_BYTES = 12 * 1024 * 1024
@@ -172,6 +174,36 @@ def _read(full_name: str, path: str, pick: Callable[[Any], Any]) -> Any:
 
 def list_branches(full_name: str) -> list[str]:
     return _read(full_name, "branches?per_page=100", lambda data: [item["name"] for item in data])
+
+
+def get_head_sha(full_name: str, branch: str) -> str:
+    get_repository(full_name, is_fresh=True)
+    return _request(f"/repos/{quote(full_name)}/git/ref/heads/{quote(branch)}")["object"]["sha"]
+
+
+def download_archive(full_name: str, sha: str, target: IO[bytes]) -> None:
+    """Sends no token, so this can only ever read public code."""
+    connection = HTTPSConnection(ARCHIVE_HOST, timeout=30)
+    try:
+        path = f"/{quote(full_name)}/tar.gz/{quote(sha)}"
+        connection.request("GET", path, headers={"User-Agent": "codeweave"})
+        response = connection.getresponse()
+        if response.status == 404:
+            raise NotFound(NOT_FOUND)
+        if response.status != 200:
+            logger.warning("GitHub archive answered with status %s", response.status)
+            raise GitHubUnavailable
+        size = 0
+        while part := response.read(256 * 1024):
+            size += len(part)
+            if size > MAX_ARCHIVE_BYTES:
+                raise APIException("This repository is too large to read.")
+            target.write(part)
+    except (OSError, HTTPException) as error:
+        logger.warning("GitHub download failed: %s", type(error).__name__)
+        raise GitHubUnavailable from error
+    finally:
+        connection.close()
 
 
 def list_files(full_name: str, ref: str) -> dict:

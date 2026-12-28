@@ -1,7 +1,9 @@
 import re
+from datetime import timedelta
 from uuid import UUID
 
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework.exceptions import NotFound, ValidationError
 
@@ -10,10 +12,13 @@ from apps.notifications import services as notifications
 from apps.organizations.models import Role
 from apps.organizations.services import get_membership, require_role
 from apps.repositories import github
-from apps.repositories.models import Repository
+from apps.repositories.models import IndexStatus, Repository
 from apps.repositories.serializers import GITHUB_NAME
+from apps.repositories.tasks import index_repository
 
 OWNER_NAME = re.compile(r"^@?[A-Za-z0-9-]{1,39}$")
+# After this long, a worker that stopped halfway no longer blocks a new attempt.
+INDEX_GIVES_UP_AFTER = timedelta(minutes=10)
 SYNCED_FIELDS = [
     "github_id",
     "full_name",
@@ -73,6 +78,7 @@ def connect(
                 **values,
             )
             _audit("repository.connected", actor, repository)
+            _queue_index(repository)
             notifications.notify_team(
                 actor,
                 title="Repository connected",
@@ -96,8 +102,30 @@ def sync(*, user, organization_id: UUID, repository_id: UUID) -> Repository:
     repository.synced_at = timezone.now()
     github.mark_synced(repository.full_name)
     repository.save(update_fields=[*SYNCED_FIELDS, "synced_at", "updated_at"])
+    _queue_index(repository)
     repository.refresh_from_db()
     return repository
+
+
+def request_index(*, user, organization_id: UUID, repository_id: UUID) -> Repository:
+    require_role(user, organization_id, Role.MEMBER)
+    repository = get_repository(user, organization_id, repository_id)
+    _queue_index(repository)
+    repository.refresh_from_db()
+    return repository
+
+
+def _queue_index(repository: Repository) -> None:
+    """Does nothing while the code is already being read."""
+    now = timezone.now()
+    is_idle = ~Q(index_status__in=[IndexStatus.QUEUED, IndexStatus.RUNNING])
+    is_stuck = Q(index_requested_at__lt=now - INDEX_GIVES_UP_AFTER)
+    is_queued = Repository.objects.filter(is_idle | is_stuck, pk=repository.pk).update(
+        index_status=IndexStatus.QUEUED, index_requested_at=now, index_error=""
+    )
+    if is_queued:
+        # Robust: connecting still succeeds when the queue is down, and can be repeated later.
+        transaction.on_commit(lambda: index_repository.delay(str(repository.pk)), robust=True)
 
 
 @transaction.atomic

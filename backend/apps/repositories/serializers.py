@@ -23,6 +23,11 @@ class RepositorySerializer(serializers.ModelSerializer):
             "pushed_at",
             "synced_at",
             "allows_external_models",
+            "index_status",
+            "index_error",
+            "indexed_at",
+            "indexed_sha",
+            "index_stats",
             "created_at",
         ]
 
@@ -38,6 +43,10 @@ class ModelAccessSerializer(serializers.Serializer):
 
 class SearchSerializer(serializers.Serializer):
     q = serializers.CharField(max_length=200)
+
+
+class CodeSearchSerializer(serializers.Serializer):
+    query = serializers.CharField(max_length=300)
 
 
 class TreeQuerySerializer(serializers.Serializer):

@@ -7,7 +7,7 @@ from rest_framework.views import APIView
 
 from apps.organizations.models import Role
 from apps.organizations.services import get_membership, require_role
-from apps.repositories import github, serializers, services
+from apps.repositories import code_search, github, serializers, services
 from apps.repositories.models import Repository
 
 
@@ -81,6 +81,33 @@ class RepositorySyncView(APIView):
             user=request.user, organization_id=organization_id, repository_id=repository_id
         )
         return Response(serializers.RepositorySerializer(repository).data)
+
+
+class RepositoryIndexView(APIView):
+    """Starts reading the code in the background."""
+
+    throttle_scope = "index_repository"
+
+    @extend_schema(request=None, responses={202: serializers.RepositorySerializer})
+    def post(self, request, organization_id, repository_id):
+        repository = services.request_index(
+            user=request.user, organization_id=organization_id, repository_id=repository_id
+        )
+        data = serializers.RepositorySerializer(repository).data
+        return Response(data, status=status.HTTP_202_ACCEPTED)
+
+
+class CodeSearchView(APIView):
+    """Searches the stored code. Nothing leaves the server."""
+
+    throttle_scope = "code_search"
+
+    @extend_schema(request=serializers.CodeSearchSerializer, responses=OpenApiTypes.OBJECT)
+    def post(self, request, organization_id, repository_id):
+        repository = services.get_repository(request.user, organization_id, repository_id)
+        data = serializers.CodeSearchSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        return Response(code_search.search(repository, data.validated_data["query"]))
 
 
 class GitHubDataView(APIView):
