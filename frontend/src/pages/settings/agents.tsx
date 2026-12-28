@@ -1,5 +1,6 @@
 import { Badge } from '@/components/ui/badge'
 import { Select, Switch } from '@/components/ui/controls'
+import { IconTile } from '@/components/ui/icon-tile'
 import { PageHeading } from '@/components/ui/panel'
 import { QueryView } from '@/components/ui/states'
 import { useAccess, useAction, useAgents } from '@/hooks/use-workspace'
@@ -19,12 +20,10 @@ export function AgentsPage() {
         {(agents) => (
           <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
             {agents.map(({ key, isEnabled, isRequired, model, maxSteps }) => {
-              const { agent: name, duty, icon: Icon } = STAGES[key]
+              const { agent: name, duty, icon, tone } = STAGES[key]
               return (
                 <li key={key} className="flex flex-wrap items-center gap-x-5 gap-y-4 p-5">
-                  <span className="grid size-10 shrink-0 place-content-center rounded-lg bg-violet/15 text-thread">
-                    <Icon className="size-5" aria-hidden />
-                  </span>
+                  <IconTile icon={icon} tone={tone} />
                   <div className="min-w-0 basis-60 grow">
                     <h2 className="font-medium">{name}</h2>
                     <p className="mt-0.5 text-sm text-muted">{duty}</p>

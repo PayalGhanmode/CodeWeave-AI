@@ -1,4 +1,4 @@
-import { ArrowRight, Check, ChevronDown, Compass } from 'lucide-react'
+import { ArrowRight, BookOpen, Check, ChevronDown, Compass } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -10,6 +10,7 @@ import { StageExplorer } from '@/features/guide/stage-explorer'
 import { useGettingStarted } from '@/hooks/use-getting-started'
 import { useUi } from '@/stores/ui'
 import { cn } from '@/utils/cn'
+import { TONES } from '@/utils/tones'
 
 const STATUS: [feature: string, isReady: boolean][] = [
   ['Accounts, organizations, members and roles', true],
@@ -33,7 +34,7 @@ export function GuidePage() {
   const startTour = useUi((state) => state.setTourOpen)
   return (
     <>
-      <PageHeading title="Guide" note="Set up your workspace, see how the agents work together, and find quick answers.">
+      <PageHeading icon={BookOpen} tone={TONES.teal} title="Guide" note="Set up your workspace, see how the agents work together, and find quick answers.">
         <Button onClick={() => startTour(true)}>
           <Compass aria-hidden />
           Take the tour

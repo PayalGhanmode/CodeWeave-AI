@@ -75,7 +75,7 @@ export function UserMenu() {
 
   return (
     <DropdownMenu.Root>
-      <DropdownMenu.Trigger aria-label="Account menu" className="grid size-9 shrink-0 place-content-center rounded-full bg-violet/25 text-sm font-semibold text-thread transition-colors hover:bg-violet/40">
+      <DropdownMenu.Trigger aria-label="Account menu" className="grid size-9 shrink-0 place-content-center rounded-full bg-action text-sm font-semibold text-white transition hover:brightness-115">
         {user?.name.charAt(0).toUpperCase()}
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>

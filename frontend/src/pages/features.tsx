@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { ButtonLink } from '@/components/ui/button'
+import { IconTile } from '@/components/ui/icon-tile'
 import { useSession } from '@/stores/session'
 import { STAGE_ORDER, STAGES } from '@/utils/stages'
 
@@ -26,10 +27,10 @@ export function FeaturesPage() {
         <h2 className="text-3xl font-semibold tracking-tight">The team</h2>
         <ul className="mt-8 grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
           {agents.map((key) => {
-            const { agent, duty, icon: Icon, tools } = STAGES[key]
+            const { agent, duty, icon, tone, tools } = STAGES[key]
             return (
               <li key={key} className="bg-surface p-6">
-                <Icon className="size-6 text-thread" aria-hidden />
+                <IconTile icon={icon} tone={tone} size="lg" />
                 <h3 className="mt-4 font-semibold">{agent}</h3>
                 <p className="mt-1.5 text-muted">{duty}</p>
                 <p className="mt-4 text-sm text-muted">Uses {tools.join(', ')}</p>

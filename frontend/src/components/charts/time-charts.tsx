@@ -31,9 +31,9 @@ function Tip({ active, payload, series, format }: TipProps) {
   )
 }
 
-const axis = { stroke: '#a2a2ae', fontSize: 12, tickLine: false, axisLine: false }
+const axis = { stroke: '#aba9be', fontSize: 12, tickLine: false, axisLine: false }
 const xAxis = <XAxis dataKey="day" tickFormatter={formatDate} minTickGap={48} {...axis} />
-const grid = <CartesianGrid vertical={false} stroke="#26262d" />
+const grid = <CartesianGrid vertical={false} stroke="#2d2b40" />
 const margin = { top: 8, right: 8, bottom: 0, left: 0 }
 
 export function StackedBars({ rows, series, format }: TimeChartProps) {
@@ -45,7 +45,7 @@ export function StackedBars({ rows, series, format }: TimeChartProps) {
         <YAxis width={44} allowDecimals={false} tickFormatter={format} {...axis} />
         <Tooltip cursor={{ fill: '#8b5cf622' }} content={(props) => <Tip {...props} series={series} format={format} />} />
         {series.map(({ key, color }) => (
-          <Bar key={key} dataKey={key} stackId="all" fill={color} stroke="#131317" strokeWidth={1} maxBarSize={24} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+          <Bar key={key} dataKey={key} stackId="all" fill={color} stroke="#171623" strokeWidth={1} maxBarSize={24} radius={[3, 3, 0, 0]} isAnimationActive={false} />
         ))}
       </BarChart>
     </ResponsiveContainer>

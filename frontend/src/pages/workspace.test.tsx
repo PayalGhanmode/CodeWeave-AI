@@ -69,6 +69,18 @@ test('a task can be created from the dashboard', async () => {
   expect(await screen.findByText('Waiting in the queue')).toBeVisible()
 })
 
+test('a starter begins the sentence and waits for the rest', async () => {
+  workspace()
+  renderAt('/app')
+  await userEvent.click(await screen.findByRole('button', { name: /Add a feature/ }))
+  const field = screen.getByLabelText('What should change?')
+  expect(field).toHaveFocus()
+  expect(screen.getByRole('button', { name: 'Create task' })).toBeDisabled()
+  await userEvent.type(field, 'export their orders')
+  expect(field).toHaveValue('Add a way for people to export their orders')
+  expect(screen.getByRole('button', { name: 'Create task' })).toBeEnabled()
+})
+
 test('the task form is checked before it is sent', async () => {
   const calls = workspace()
   renderAt('/app/tasks/new')

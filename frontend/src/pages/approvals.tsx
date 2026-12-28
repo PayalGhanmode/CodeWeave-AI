@@ -1,4 +1,4 @@
-import { ArrowLeft, CircleCheck } from 'lucide-react'
+import { ArrowLeft, CircleCheck, UserCheck } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { RiskBadge, WorkflowBadge } from '@/components/ui/badge'
@@ -16,17 +16,18 @@ import { useWorkflow, useWorkflows } from '@/hooks/use-workspace'
 import type { Workflow } from '@/types/workspace'
 import { formatAgo, plural } from '@/utils/format'
 import { assessRisk, changeTotals } from '@/utils/workflow'
+import { TONES } from '@/utils/tones'
 
 export function ApprovalsPage() {
   return (
     <>
-      <PageHeading title="Approvals" note="Agents stop here and wait. Nothing reaches GitHub until you approve it." />
+      <PageHeading icon={UserCheck} tone={TONES.gold} title="Approvals" note="Agents stop here and wait. Nothing reaches GitHub until you approve it." />
       <QueryView query={useWorkflows()}>
         {(workflows) => {
           const pending = workflows.filter(({ status }) => status === 'awaiting_approval')
           if (pending.length > 0) return <ul className="space-y-3">{pending.map((workflow) => <ApprovalCard key={workflow.id} workflow={workflow} />)}</ul>
           return (
-            <EmptyState icon={CircleCheck} title="Nothing needs your approval" text="When agents finish a task, their change appears here for you to check.">
+            <EmptyState icon={CircleCheck} tone={TONES.green} title="Nothing needs your approval" text="When agents finish a task, their change appears here for you to check.">
               <ButtonLink>
                 <Link to="/app/tasks/new">New task</Link>
               </ButtonLink>
@@ -97,7 +98,7 @@ function ApprovalDetail({ workflow }: { workflow: Workflow }) {
       ) : (
         <Panel className="flex flex-wrap items-center gap-3">
           <WorkflowBadge status={workflow.status} />
-          <p className="text-muted">This workflow is not waiting for a decision.</p>
+          <p className="text-muted">This task is not waiting for a decision.</p>
         </Panel>
       )}
       <div className="mt-6 mb-4">

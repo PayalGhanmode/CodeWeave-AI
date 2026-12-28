@@ -6,15 +6,15 @@
   --font-sans: 'Geist Variable', system-ui, sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
 
-  /* Neutral layers, darkest at the back. Color is kept for agents and for status. */
-  --color-canvas: #09090b;
-  --color-panel: #0e0e11;
-  --color-surface: #131317;
-  --color-raised: #1d1d23;
-  --color-line: #26262d;
-  --color-line-strong: #71717e;
+  /* Layers with a trace of violet, darkest at the back. Agents and sections add their own color. */
+  --color-canvas: #0b0a13;
+  --color-panel: #100f1a;
+  --color-surface: #171623;
+  --color-raised: #242235;
+  --color-line: #2d2b40;
+  --color-line-strong: #77748f;
   --color-ink: #f5f5f7;
-  --color-muted: #a2a2ae;
+  --color-muted: #aba9be;
   --color-violet: #8b6cff;
   --color-violet-deep: #6040ee;
   --color-electric: #4c9dff;
@@ -57,13 +57,42 @@
 }
 
 @utility bg-action {
-  background-image: linear-gradient(#7252fb, #6040ee);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(0 0 0 / 0.5);
+  background-image: linear-gradient(100deg, #7f45f2, #5a50f5 60%, #3f66ee);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 6px 20px -8px rgb(105 75 250 / 0.75);
 }
 
 /** A faint light edge on top, so panels read as layers instead of outlined boxes. */
 @utility lit {
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.035);
+}
+
+/** These four take their color from --tone. See `toneStyle`. */
+@utility tile {
+  color: #100d1c;
+  background: linear-gradient(145deg, color-mix(in oklab, var(--tone), white 22%), var(--tone) 65%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 8px 18px -10px var(--tone);
+}
+@utility tint {
+  border: 1px solid color-mix(in oklab, var(--tone) 26%, var(--color-line));
+  background: linear-gradient(135deg, color-mix(in oklab, var(--tone) 15%, var(--color-surface)), var(--color-surface) 70%);
+  &:is(a, button):hover {
+    border-color: color-mix(in oklab, var(--tone) 65%, var(--color-line));
+  }
+}
+@utility tone-outline {
+  border: 1.5px solid color-mix(in oklab, var(--tone) 55%, var(--color-surface));
+  background: color-mix(in oklab, var(--tone) 14%, var(--color-surface));
+  color: var(--tone);
+}
+@utility tone-done {
+  border: 1.5px solid var(--tone);
+  background: color-mix(in oklab, var(--tone) 32%, var(--color-surface));
+  color: color-mix(in oklab, var(--tone), white 45%);
+}
+
+/** The dashboard's opening scene. */
+@utility hero {
+  background: radial-gradient(90% 130% at 88% -10%, #5a34e0 0%, #33209a 32%, #1c1450 62%, #141030 100%);
 }
 
 /** A soft light that follows the pointer. Set --x and --y with `trackPointer`. */
@@ -101,11 +130,11 @@
   border: 1px solid transparent;
   background:
     linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
-    linear-gradient(#4a4460, #34343f) border-box;
+    linear-gradient(100deg, #6d4fd0, #3c6fc0) border-box;
   &:focus-within {
     background:
       linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
-      conic-gradient(from var(--turn), #a45cff, #4c9dff, #34343f 35%, #34343f 50%, #a45cff 65%, #4c9dff 80%, #a45cff) border-box;
+      conic-gradient(from var(--turn), #a45cff, #4c9dff, #3d3a55 35%, #3d3a55 50%, #a45cff 65%, #4c9dff 80%, #a45cff) border-box;
     animation: turn 6s linear infinite;
   }
 }

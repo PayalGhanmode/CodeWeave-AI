@@ -1,4 +1,4 @@
-import { Plus, Workflow as WorkflowIcon } from 'lucide-react'
+import { Plus, ListChecks } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { WORKFLOW_LABELS } from '@/components/ui/badge'
 import { ButtonLink } from '@/components/ui/button'
@@ -10,6 +10,7 @@ import { WorkflowRow } from '@/features/workflows/workflow-row'
 import { useWorkflows } from '@/hooks/use-workspace'
 import type { WorkflowStatus } from '@/types/workspace'
 import { cn } from '@/utils/cn'
+import { TONES } from '@/utils/tones'
 
 const FILTERS: (WorkflowStatus | 'all')[] = ['all', 'queued', 'running', 'awaiting_approval', 'completed', 'failed', 'cancelled']
 
@@ -29,7 +30,7 @@ export function WorkflowsPage() {
 
   return (
     <>
-      <PageHeading title="Workflows" note="Every task in this workspace, from the queue to the pull request.">
+      <PageHeading icon={ListChecks} tone={TONES.orange} title="Tasks" note="Every task in this workspace, from the queue to the pull request.">
         <ButtonLink>
           <Link to="/app/tasks/new">
             <Plus aria-hidden />
@@ -61,7 +62,7 @@ export function WorkflowsPage() {
           )
           if (visible.length === 0) {
             const isFiltered = workflows.length > 0
-            return <EmptyState icon={WorkflowIcon} title={isFiltered ? 'No tasks match' : 'No tasks yet'} text={isFiltered ? 'Try another status or a shorter search.' : 'Describe a change and it joins the queue.'} />
+            return <EmptyState icon={ListChecks} tone={TONES.orange} title={isFiltered ? 'No tasks match' : 'No tasks yet'} text={isFiltered ? 'Try another status or a shorter search.' : 'Describe a change and it joins the queue.'} />
           }
           return (
             <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">

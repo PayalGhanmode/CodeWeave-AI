@@ -1,4 +1,4 @@
-import { Ban, CircleCheck, CircleDot, CircleX, Clock, OctagonAlert, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { Ban, CircleCheck, CircleDot, CircleX, Clock, OctagonAlert, TriangleAlert, UserCheck, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Risk, Severity, StageStatus, WorkflowStatus } from '@/types/workspace'
 import { cn } from '@/utils/cn'
@@ -23,9 +23,9 @@ export function Badge({ tone = 'neutral', icon: Icon, children }: { tone?: Tone;
 }
 
 const WORKFLOW: Record<WorkflowStatus, [Tone, LucideIcon, string]> = {
-  queued: ['neutral', Clock, 'In queue'],
+  queued: ['waiting', Clock, 'In queue'],
   running: ['active', CircleDot, 'Running'],
-  awaiting_approval: ['waiting', Clock, 'Needs approval'],
+  awaiting_approval: ['active', UserCheck, 'Needs approval'],
   completed: ['passed', CircleCheck, 'Completed'],
   failed: ['failed', CircleX, 'Failed'],
   rejected: ['neutral', Ban, 'Rejected'],

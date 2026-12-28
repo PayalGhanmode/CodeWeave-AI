@@ -20,6 +20,7 @@ import type { GitHubRepository, Repository } from '@/types/workspace'
 import { cn } from '@/utils/cn'
 import { formatAgo, plural } from '@/utils/format'
 import { trackPointer } from '@/utils/track-pointer'
+import { TONES } from '@/utils/tones'
 
 const BackLink = () => (
   <Link to="/app/repositories" className="mb-4 inline-flex items-center gap-2 text-sm text-muted hover:text-ink">
@@ -45,14 +46,14 @@ export function RepositoriesPage() {
   const [search, setSearch] = useState('')
   return (
     <>
-      <PageHeading title="Repositories" note="Code your agents can read and propose changes to.">
+      <PageHeading icon={FolderGit2} tone={TONES.cyan} title="Repositories" note="Code your agents can read and propose changes to.">
         <ConnectLink />
       </PageHeading>
       <QueryView query={useRepositories()}>
         {(repositories) => {
           if (repositories.length === 0) {
             return (
-              <EmptyState icon={FolderGit2} title="No repositories yet" text="Connect any public GitHub repository to browse its code and create tasks for it.">
+              <EmptyState icon={FolderGit2} tone={TONES.cyan} title="No repositories yet" text="Connect any public GitHub repository to browse its code and create tasks for it.">
                 <ConnectLink />
               </EmptyState>
             )
@@ -107,7 +108,7 @@ export function RepositoryDetailPage() {
       <QueryView query={useRepositories()}>
         {(repositories) => {
           const repository = repositories.find(({ id }) => id === repositoryId)
-          return repository ? <RepositoryDetail repository={repository} /> : <EmptyState icon={FolderGit2} title="Repository not found" text="It may have been disconnected, or it belongs to another organization." />
+          return repository ? <RepositoryDetail repository={repository} /> : <EmptyState icon={FolderGit2} tone={TONES.cyan} title="Repository not found" text="It may have been disconnected, or it belongs to another organization." />
         }}
       </QueryView>
     </>
@@ -177,7 +178,7 @@ function RepositoryDetail({ repository }: { repository: Repository }) {
             ))}
           </ul>
         ) : (
-          <EmptyState icon={FolderGit2} title="No tasks yet" text="Tasks for this repository appear here." />
+          <EmptyState icon={FolderGit2} tone={TONES.cyan} title="No tasks yet" text="Tasks for this repository appear here." />
         ))}
     </>
   )
@@ -186,7 +187,7 @@ function RepositoryDetail({ repository }: { repository: Repository }) {
 function EmptyRepository({ repository }: { repository: Repository }) {
   return (
     <div className="mb-4">
-      <EmptyState icon={FolderGit2} title="This repository is empty" text="Add a first file on GitHub, or push some code. Then press Sync and it appears here.">
+      <EmptyState icon={FolderGit2} tone={TONES.cyan} title="This repository is empty" text="Add a first file on GitHub, or push some code. Then press Sync and it appears here.">
         <ButtonLink>
           <a href={`${repository.url}/new/${encodeURIComponent(repository.defaultBranch)}`} target="_blank" rel="noreferrer">
             <Plus aria-hidden />
@@ -311,7 +312,7 @@ export function ConnectRepositoryPage() {
   return (
     <>
       <BackLink />
-      <PageHeading title="Connect a repository" note="Any public repository on GitHub. CodeWeave only reads it." />
+      <PageHeading icon={FolderGit2} tone={TONES.cyan} title="Connect a repository" note="Any public repository on GitHub. CodeWeave only reads it." />
       {canManage ? (
         <>
           <div className="woven-border mb-6 flex items-center gap-3 rounded-2xl px-5">

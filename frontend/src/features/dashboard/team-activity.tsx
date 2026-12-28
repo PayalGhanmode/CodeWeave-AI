@@ -1,10 +1,12 @@
-import { Cpu, FolderGit2, Plug, UsersRound, Workflow, type LucideIcon } from 'lucide-react'
+import { Cpu, FolderGit2, Plug, UsersRound, ListChecks, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Link } from 'react-router'
+import { IconTile } from '@/components/ui/icon-tile'
 import { useNow } from '@/hooks/use-now'
 import type { Activity, StageKey } from '@/types/workspace'
 import { formatAgo } from '@/utils/format'
 import { STAGES } from '@/utils/stages'
+import { TONES, type Tone } from '@/utils/tones'
 
 const PHRASES: Record<string, (name: string) => string> = {
   'organization.created': () => 'created this organization',
@@ -24,7 +26,8 @@ const PHRASES: Record<string, (name: string) => string> = {
   'mcp_server.disabled': (name) => `turned off the MCP server ${name}`,
   'mcp_server.removed': (name) => `removed the MCP server ${name}`,
 }
-const ICONS: Record<string, LucideIcon> = { organization: UsersRound, repository: FolderGit2, workflow: Workflow, settings: Cpu, mcp_server: Plug }
+const ICONS: Record<string, LucideIcon> = { organization: UsersRound, repository: FolderGit2, workflow: ListChecks, settings: Cpu, mcp_server: Plug }
+const COLORS: Record<string, Tone> = { organization: TONES.green, repository: TONES.cyan, workflow: TONES.orange, settings: TONES.pink, mcp_server: TONES.blue }
 
 function describe({ action, actor, name }: Activity) {
   if (action === 'organization.member_removed' && name === actor) return 'left the organization'
@@ -45,11 +48,11 @@ export function TeamActivity({ entries }: { entries: Activity[] }) {
   return (
     <ol className="space-y-1">
       {entries.map((entry) => {
-        const Icon = ICONS[entry.action.split('.')[0] ?? ''] ?? Workflow
+        const kind = entry.action.split('.')[0] ?? ''
         return (
           <motion.li key={entry.id} layout initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }}>
             <Link to={linkFor(entry)} className="flex gap-3 rounded-lg p-2 text-sm transition-colors hover:bg-raised/60">
-              <Icon className="mt-0.5 size-4 shrink-0 text-thread" aria-hidden />
+              <IconTile icon={ICONS[kind] ?? ListChecks} tone={COLORS[kind] ?? TONES.violet} size="sm" />
               <span className="min-w-0 [overflow-wrap:anywhere]">
                 <span className="font-medium">{entry.actor}</span> <span className="text-muted">{describe(entry)}</span>
                 <span className="block text-xs text-muted">{formatAgo(entry.at, now)}</span>

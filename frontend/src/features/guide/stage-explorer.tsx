@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowRight, Pause, Play } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { IconTile } from '@/components/ui/icon-tile'
 import { Weave } from '@/features/workflows/weave'
 import type { StageStatus } from '@/types/workspace'
 import { STAGE_ORDER, STAGES } from '@/utils/stages'
@@ -16,7 +17,7 @@ export function StageExplorer() {
   const [wantsPlay, setWantsPlay] = useState(true)
   const isPlaying = wantsPlay && !isStill
   const selected = STAGE_ORDER[index] ?? 'requirements'
-  const { agent, label, duty, icon: Icon, input, output } = STAGES[selected]
+  const { agent, label, duty, icon, tone, input, output } = STAGES[selected]
 
   useEffect(() => {
     if (!isPlaying) return
@@ -36,19 +37,17 @@ export function StageExplorer() {
       <div className="px-1 pt-8 pb-7 sm:px-4">
         <Weave workflow={{ stages, round: 1 }} selected={selected} onSelect={(key) => go(STAGE_ORDER.indexOf(key))} />
       </div>
-      <div className="h-px bg-line">
-        {isPlaying && <motion.div key={index} className="h-px origin-left bg-violet" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: SECONDS, ease: 'linear' }} />}
+      <div className="h-0.5 bg-line">
+        {isPlaying && <motion.div key={index} style={{ background: tone }} className="h-0.5 origin-left" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: SECONDS, ease: 'linear' }} />}
       </div>
       <div className="grid min-h-72 content-between gap-6 p-5 sm:min-h-60 md:p-7">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={selected} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} transition={{ duration: 0.18 }} className="grid gap-x-10 gap-y-6 md:grid-cols-[1.2fr_1fr_1fr]">
             <div className="flex items-start gap-4">
-              <span className="grid size-11 shrink-0 place-content-center rounded-xl bg-violet/15 text-thread">
-                <Icon className="size-5" aria-hidden />
-              </span>
+              <IconTile icon={icon} tone={tone} size="lg" />
               <div>
                 <h3 className="text-lg font-semibold tracking-tight">{selected === 'approval' ? 'Your approval' : `${agent} agent`}</h3>
-                <p className="text-sm text-thread">{label}</p>
+                <p className="text-sm" style={{ color: tone }}>{label}</p>
                 <p className="mt-2 text-muted">{duty}</p>
               </div>
             </div>

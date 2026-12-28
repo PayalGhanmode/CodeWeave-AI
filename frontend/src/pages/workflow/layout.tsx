@@ -22,7 +22,7 @@ export function WorkflowLayout() {
     <>
       <Link to="/app/workflows" className="mb-4 inline-flex items-center gap-2 text-sm text-muted hover:text-ink">
         <ArrowLeft className="size-4" aria-hidden />
-        All workflows
+        All tasks
       </Link>
       <QueryView query={query}>
         {(workflow) => (
@@ -100,7 +100,7 @@ function WorkflowTabs({ workflow }: { workflow: Workflow }) {
   const { changes, tests, findings } = workflow.results
   const security = findings.filter(({ source }) => source === 'security').length
   const tabs: [string, string, number | null][] = [
-    ['', 'Workspace', null],
+    ['', 'Progress', null],
     ['changes', 'Changes', hasFinished(workflow, 'development') ? changes.length : null],
     ['tests', 'Tests', hasFinished(workflow, 'testing') ? tests.length : null],
     ['review', 'Code review', hasFinished(workflow, 'review') ? findings.length : null],

@@ -1,14 +1,19 @@
+import type { LucideIcon } from 'lucide-react'
 import { animate, useReducedMotion } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
+import { IconTile, toneStyle } from '@/components/ui/icon-tile'
 import { cn } from '@/utils/cn'
 import { formatCompact } from '@/utils/format'
+import type { Tone } from '@/utils/tones'
 
 export interface Metric {
   label: string
   value: number
   note?: string
   to?: string
+  icon: LucideIcon
+  tone: Tone
 }
 
 /** Counts up to the value, then stays there. */
@@ -35,13 +40,14 @@ function CountUp({ value }: { value: number }) {
   return <span ref={element}>{formatCompact(value)}</span>
 }
 
-/** Key figures in one row, separated by hairlines. */
+/** Key figures, each with its own color. */
 export function MetricStrip({ metrics, className }: { metrics: Metric[]; className?: string }) {
   return (
-    <dl className={cn('grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line', className)}>
-      {metrics.map(({ label, value, note, to }) => (
-        <div key={label} className={cn('relative bg-surface px-4 py-3.5', to && 'transition-colors hover:bg-raised')}>
-          <dt className="text-sm text-muted">
+    <dl className={cn('grid grid-cols-2 gap-3', className)}>
+      {metrics.map(({ label, value, note, to, icon, tone }) => (
+        <div key={label} style={toneStyle(tone)} className={cn('tint relative rounded-xl p-4', to && 'transition-transform duration-200 hover:-translate-y-0.5')}>
+          <IconTile icon={icon} tone={tone} size="sm" className="absolute top-4 right-4" />
+          <dt className="pr-10 text-sm text-muted">
             {to ? (
               <Link to={to} className="after:absolute after:inset-0">
                 {label}
@@ -50,7 +56,7 @@ export function MetricStrip({ metrics, className }: { metrics: Metric[]; classNa
               label
             )}
           </dt>
-          <dd className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">
+          <dd className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">
             <CountUp value={value} />
           </dd>
           {note && <dd className="mt-1 text-xs text-muted">{note}</dd>}

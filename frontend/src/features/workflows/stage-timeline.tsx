@@ -1,4 +1,5 @@
-import { Check, CornerLeftUp, UserCheck, X } from 'lucide-react'
+import { CornerLeftUp } from 'lucide-react'
+import { StageMarker } from '@/features/workflows/stage-marker'
 import type { Stage, StageKey, Workflow } from '@/types/workspace'
 import { cn } from '@/utils/cn'
 import { formatDuration } from '@/utils/format'
@@ -44,7 +45,7 @@ export function StageTimeline({ workflow, selected, onSelect }: TimelineProps) {
 }
 
 function Connector({ isDone }: { isDone: boolean }) {
-  return <span aria-hidden className={cn('absolute top-8 bottom-0 left-[15px] w-0.5', isDone ? 'bg-violet/60' : 'bg-line')} />
+  return <span aria-hidden className={cn('absolute top-9 bottom-0 left-[17px] w-0.5', isDone ? 'bg-violet/60' : 'bg-line')} />
 }
 
 function ReworkLoop({ round }: { round: number }) {
@@ -53,27 +54,6 @@ function ReworkLoop({ round }: { round: number }) {
       <CornerLeftUp className="size-3.5" aria-hidden />
       Rework loop: round {round} of 3
     </p>
-  )
-}
-
-function StageMarker({ stage }: { stage: Stage }) {
-  const isYou = stage.key === 'approval' && stage.status === 'running'
-  const Icon = isYou ? UserCheck : stage.status === 'completed' ? Check : stage.status === 'failed' || stage.status === 'cancelled' ? X : STAGES[stage.key].icon
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        'relative z-10 grid size-8 shrink-0 place-content-center rounded-full border bg-surface',
-        stage.status === 'waiting' && 'border-line text-muted',
-        stage.status === 'running' && 'animate-halo border-violet bg-violet-deep text-white',
-        isYou && 'animate-none border-waiting bg-waiting text-canvas',
-        stage.status === 'completed' && 'border-violet/60 bg-[#211c3a] text-thread',
-        stage.status === 'failed' && 'border-failed bg-[#3a1c22] text-failed',
-        stage.status === 'cancelled' && 'border-line-strong text-muted',
-      )}
-    >
-      <Icon className="size-4" strokeWidth={2.25} />
-    </span>
   )
 }
 

@@ -1,4 +1,4 @@
-import { Bot, ChartColumn } from 'lucide-react'
+import { Ban, Bot, ChartColumn, CircleCheck, Hourglass, ListChecks } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -6,6 +6,7 @@ import { ChartCard, type Series } from '@/components/charts/chart-card'
 import { StackedBars } from '@/components/charts/time-charts'
 import { ButtonLink } from '@/components/ui/button'
 import { FilterBar } from '@/components/ui/controls'
+import { IconTile } from '@/components/ui/icon-tile'
 import { MetricStrip } from '@/components/ui/metric-strip'
 import { PageHeading, Panel, PanelHeader } from '@/components/ui/panel'
 import { EmptyState, QueryView } from '@/components/ui/states'
@@ -16,6 +17,7 @@ import { useCommits, useRepositories, useWorkflows } from '@/hooks/use-workspace
 import type { Repository, Workflow } from '@/types/workspace'
 import { countPerDay, RANGES, topAuthors, type Range } from '@/utils/activity'
 import { formatDate, plural } from '@/utils/format'
+import { TONES } from '@/utils/tones'
 
 const TASKS: Series[] = [{ key: 'count', label: 'Tasks created', color: 'var(--color-series-2)' }]
 
@@ -24,7 +26,7 @@ export function AnalyticsPage() {
   const workflows = useWorkflows()
   return (
     <>
-      <PageHeading title="Analytics" note="Tasks in this workspace, and commits from your connected repositories.">
+      <PageHeading icon={ChartColumn} tone={TONES.green} title="Analytics" note="Tasks in this workspace, and commits from your connected repositories.">
         <FilterBar label="Period" value={range} onChange={setRange} options={[...RANGES]} />
       </PageHeading>
       <QueryView query={useRepositories()}>
@@ -32,7 +34,7 @@ export function AnalyticsPage() {
           repositories.length > 0 ? (
             <QueryView query={workflows}>{(list) => <Analytics repositories={repositories} workflows={list} days={Number(range)} />}</QueryView>
           ) : (
-            <EmptyState icon={ChartColumn} title="Nothing to measure yet" text="Connect a repository and its activity shows up here.">
+            <EmptyState icon={ChartColumn} tone={TONES.green} title="Nothing to measure yet" text="Connect a repository and its activity shows up here.">
               <ButtonLink>
                 <Link to="/app/repositories/connect">Connect repository</Link>
               </ButtonLink>
@@ -60,10 +62,10 @@ function Analytics({ repositories, workflows, days }: { repositories: Repository
       <MetricStrip
         className="xl:grid-cols-4"
         metrics={[
-          { label: 'Tasks created', value: recent.length, note: `In the last ${days} days` },
-          { label: 'Still active', value: count('queued', 'running', 'awaiting_approval'), note: 'Queued, running or waiting for you' },
-          { label: 'Completed', value: count('completed'), note: 'Ended with a pull request' },
-          { label: 'Cancelled', value: count('cancelled'), note: 'Stopped by a person' },
+          { icon: ListChecks, tone: TONES.orange, label: 'Tasks created', value: recent.length, note: `In the last ${days} days` },
+          { icon: Hourglass, tone: TONES.gold, label: 'Still active', value: count('queued', 'running', 'awaiting_approval'), note: 'Queued, running or waiting for you' },
+          { icon: CircleCheck, tone: TONES.green, label: 'Completed', value: count('completed'), note: 'Ended with a pull request' },
+          { icon: Ban, tone: TONES.pink, label: 'Cancelled', value: count('cancelled'), note: 'Stopped by a person' },
         ]}
       />
       <div className="grid items-start gap-4 xl:grid-cols-2">
@@ -73,7 +75,7 @@ function Analytics({ repositories, workflows, days }: { repositories: Repository
         </ChartCard>
         <Contributors repositories={repositories} since={start} days={days} />
         <Panel className="grid h-full content-center justify-items-center p-8 text-center">
-          <Bot className="size-7 text-thread" aria-hidden />
+          <IconTile icon={Bot} tone={TONES.violet} size="lg" />
           <h2 className="mt-3 font-semibold">Agent performance</h2>
           <p className="mt-1.5 max-w-sm text-sm text-muted">Success rate, agent time and token use appear after agents finish their first task.</p>
         </Panel>

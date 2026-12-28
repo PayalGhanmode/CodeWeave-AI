@@ -1,5 +1,6 @@
-import { ArrowRight, Workflow as WorkflowIcon } from 'lucide-react'
+import { ArrowRight, CircleCheck, CircleDot, FolderGit2, Hourglass, ListChecks } from 'lucide-react'
 import { Link } from 'react-router'
+import { IconTile } from '@/components/ui/icon-tile'
 import { MetricStrip } from '@/components/ui/metric-strip'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import { QueryView } from '@/components/ui/states'
@@ -14,6 +15,7 @@ import { useNow } from '@/hooks/use-now'
 import { useAccess, useActivity, useRepositories, useWorkflows } from '@/hooks/use-workspace'
 import { useSession } from '@/stores/session'
 import type { Repository, Workflow } from '@/types/workspace'
+import { TONES } from '@/utils/tones'
 
 const more = (to: string, label: string) => (
   <Link to={to} className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
@@ -32,33 +34,33 @@ export function DashboardPage() {
   const repositories = useRepositories()
   const workflows = useWorkflows()
   return (
-    <div className="relative">
-      <div aria-hidden className="pointer-events-none absolute -inset-x-4 -top-6 h-80 overflow-clip mask-b-from-40% md:-inset-x-8 md:-top-8">
-        <Ribbon className="absolute -top-24 -right-40 w-[46rem] opacity-50 max-md:-right-72 max-md:opacity-25" />
-      </div>
-      <div className="relative">
-        <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">
-          {greeting(now)}, {firstName}
-        </h1>
-        <QueryView query={repositories}>
-          {(repositoryList) => <QueryView query={workflows}>{(workflowList) => <Overview repositories={repositoryList} workflows={workflowList} />}</QueryView>}
+    <QueryView query={repositories}>
+      {(repositoryList) => (
+        <QueryView query={workflows}>
+          {(workflowList) => <Overview title={`${greeting(now)}, ${firstName}`} repositories={repositoryList} workflows={workflowList} />}
         </QueryView>
-      </div>
-    </div>
+      )}
+    </QueryView>
   )
 }
 
-function Overview({ repositories, workflows }: { repositories: Repository[]; workflows: Workflow[] }) {
+function Overview({ title, repositories, workflows }: { title: string; repositories: Repository[]; workflows: Workflow[] }) {
   const { canManage, canWork } = useAccess()
   const isNew = repositories.length === 0
   const waiting = workflows.filter(({ status }) => status === 'awaiting_approval')
   return (
     <>
-      <p className="mt-1.5 mb-6 text-lg text-muted">
-        {isNew ? (canManage ? 'Which repository should your agents work on?' : 'An admin has to connect a repository first.') : canWork ? 'What should your agents change next?' : 'Here is what your team is working on.'}
-      </p>
+      <section className="hero relative mb-4 overflow-clip rounded-3xl border border-violet/30 p-4 md:p-8">
+        <Ribbon className="pointer-events-none absolute -top-28 -right-40 w-[52rem] opacity-80 max-md:-right-80 max-md:opacity-40" />
+        <div className="relative">
+          <h1 className="text-3xl font-semibold tracking-tight md:text-5xl md:tracking-[-0.03em]">{title}</h1>
+          <p className="mt-2 mb-7 text-lg text-[#cfc8f5]">
+            {isNew ? (canManage ? 'Which repository should your agents work on?' : 'An admin has to connect a repository first.') : canWork ? 'What should your agents change next?' : 'Here is what your team is working on.'}
+          </p>
+          {isNew ? canManage && <ConnectPrompt /> : <TaskComposer repositories={repositories} />}
+        </div>
+      </section>
       <div className="space-y-4">
-        {isNew ? canManage && <ConnectPrompt /> : <TaskComposer repositories={repositories} />}
         {waiting[0] && (
           <Link to="/app/approvals" className="flex items-center gap-3 rounded-xl border border-waiting/40 bg-waiting/8 px-5 py-4 transition-colors hover:bg-waiting/12">
             <span className="grow">
@@ -81,7 +83,7 @@ function Overview({ repositories, workflows }: { repositories: Repository[]; wor
             <StageExplorer />
           </section>
         )}
-        <div className="grid items-start gap-4 pt-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="min-w-0 space-y-4">
             <RecentTasks workflows={workflows} isNew={isNew} />
             {!isNew && <Numbers repositories={repositories} workflows={workflows} />}
@@ -107,7 +109,7 @@ function RecentTasks({ workflows, isNew }: { workflows: Workflow[]; isNew: boole
         </ul>
       ) : (
         <div className="flex items-center gap-4 border-t border-line px-5 py-8">
-          <WorkflowIcon className="size-6 shrink-0 text-thread" aria-hidden />
+          <IconTile icon={ListChecks} tone={TONES.orange} />
           <p className="text-sm text-muted">
             {isNew ? 'Your tasks appear here once a repository is connected. ' : 'No tasks yet. Describe your first change above. '}
             <Link to="/app/guide" className="text-thread underline-offset-4 hover:underline">
@@ -128,10 +130,10 @@ function Numbers({ repositories, workflows }: { repositories: Repository[]; work
       <MetricStrip
         className="md:grid-cols-4"
         metrics={[
-          { label: 'Repositories', value: repositories.length, note: 'Connected', to: '/app/repositories' },
-          { label: 'In the queue', value: count('queued'), note: 'Tasks', to: '/app/workflows?status=queued' },
-          { label: 'Completed', value: count('completed'), note: 'Tasks', to: '/app/workflows?status=completed' },
-          { label: 'Open on GitHub', value: repositories.reduce((sum, { openIssues }) => sum + openIssues, 0), note: 'Issues and pull requests' },
+          { icon: FolderGit2, tone: TONES.cyan, label: 'Repositories', value: repositories.length, note: 'Connected', to: '/app/repositories' },
+          { icon: Hourglass, tone: TONES.gold, label: 'In the queue', value: count('queued'), note: 'Tasks', to: '/app/workflows?status=queued' },
+          { icon: CircleCheck, tone: TONES.green, label: 'Completed', value: count('completed'), note: 'Tasks', to: '/app/workflows?status=completed' },
+          { icon: CircleDot, tone: TONES.pink, label: 'Open on GitHub', value: repositories.reduce((sum, { openIssues }) => sum + openIssues, 0), note: 'Issues and pull requests' },
         ]}
       />
       <CommitChart repositories={repositories} days={30} now={now} />

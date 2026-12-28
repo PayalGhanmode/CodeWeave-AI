@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { FolderGit2, Lightbulb, LockKeyhole } from 'lucide-react'
+import { FolderGit2, Lightbulb, LockKeyhole, SquarePen } from 'lucide-react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { z } from 'zod'
@@ -12,6 +12,7 @@ import { EmptyState, QueryView } from '@/components/ui/states'
 import { useAccess, useAction, useBranches, useRepositories } from '@/hooks/use-workspace'
 import { createWorkflow } from '@/services/workspace'
 import type { Repository } from '@/types/workspace'
+import { TONES } from '@/utils/tones'
 
 const TIPS = [
   ['Say what should happen', 'Describe the result, not every step to get there.'],
@@ -30,7 +31,7 @@ export function NewTaskPage() {
   const { canWork } = useAccess()
   return (
     <>
-      <PageHeading title="New task" note="Describe a change in plain words. Nothing reaches GitHub until you approve it." />
+      <PageHeading icon={SquarePen} tone={TONES.violet} title="New task" note="Describe a change in plain words. Nothing reaches GitHub until you approve it." />
       <QueryView query={useRepositories()}>
         {(repositories) =>
           !canWork ? (

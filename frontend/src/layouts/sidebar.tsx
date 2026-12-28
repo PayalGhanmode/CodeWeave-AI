@@ -4,6 +4,7 @@ import { useId, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router'
 import { Logo } from '@/components/logo'
 import { Button, ButtonLink } from '@/components/ui/button'
+import { toneStyle } from '@/components/ui/icon-tile'
 import { ProgressRing } from '@/components/ui/progress-ring'
 import { useGettingStarted } from '@/hooks/use-getting-started'
 import { useWorkflows } from '@/hooks/use-workspace'
@@ -61,7 +62,7 @@ export function NavigationLinks({ isCollapsed = false, onNavigate }: NavigationP
 }
 
 function NavigationLink({ item, pillId, isCollapsed, onNavigate, children }: NavigationProps & { item: NavigationItem; pillId: string; children: ReactNode }) {
-  const { to, label, icon: Icon, isExact, tour } = item
+  const { to, label, icon: Icon, tone, isExact, tour } = item
   return (
     <NavLink
       to={to}
@@ -80,11 +81,11 @@ function NavigationLink({ item, pillId, isCollapsed, onNavigate, children }: Nav
       {({ isActive }) => (
         <>
           {isActive ? (
-            <motion.span layoutId={pillId} aria-hidden className="absolute inset-0 rounded-lg bg-raised lit" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />
+            <motion.span layoutId={pillId} aria-hidden style={toneStyle(tone)} className="tint absolute inset-0 rounded-lg" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />
           ) : (
             <span aria-hidden className="absolute inset-0 rounded-lg bg-raised/60 opacity-0 transition-opacity group-hover:opacity-100" />
           )}
-          <Icon className={cn('relative size-4 shrink-0 transition-colors', isActive && 'text-thread')} aria-hidden />
+          <Icon className="relative size-4.5 shrink-0 transition-transform group-hover:scale-110" style={{ color: tone }} aria-hidden />
           <span className={cn('relative grow', isCollapsed && 'sr-only')}>{label}</span>
           {children}
         </>

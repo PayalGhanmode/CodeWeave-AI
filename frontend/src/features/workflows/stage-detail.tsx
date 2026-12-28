@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { StageBadge } from '@/components/ui/badge'
 import { ButtonLink } from '@/components/ui/button'
 import { Progress } from '@/components/ui/controls'
+import { IconTile } from '@/components/ui/icon-tile'
 import { Panel } from '@/components/ui/panel'
 import { LiveCode } from '@/features/workflows/live-code'
 import type { Stage, Workflow } from '@/types/workspace'
@@ -10,19 +11,17 @@ import { formatCompact, formatDuration, formatTime } from '@/utils/format'
 import { STAGES } from '@/utils/stages'
 
 export function StageDetail({ workflow, stage }: { workflow: Workflow; stage: Stage }) {
-  const { label, agent, icon: Icon, duty, tools, input, output } = STAGES[stage.key]
+  const { label, agent, icon, tone, duty, tools, input, output } = STAGES[stage.key]
   const { progress } = stage
   const needsYou = stage.key === 'approval' && stage.status === 'running'
 
   return (
     <Panel aria-label={`${label} details`}>
       <div className="flex items-start gap-4">
-        <span className="grid size-10 shrink-0 place-content-center rounded-lg bg-violet/15 text-thread">
-          <Icon className="size-5" aria-hidden />
-        </span>
+        <IconTile icon={icon} tone={tone} size="lg" />
         <div className="min-w-0 grow">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <h2 className="font-semibold">{stage.key === 'approval' ? 'Your approval' : `${agent} agent`}</h2>
+            <h2 className="text-lg font-semibold tracking-tight">{stage.key === 'approval' ? 'Your approval' : `${agent} agent`}</h2>
             {!needsYou && <StageBadge status={stage.status} />}
           </div>
           <p className="mt-0.5 text-sm text-muted">{duty}</p>

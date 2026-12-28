@@ -12,6 +12,7 @@ import { useNow } from '@/hooks/use-now'
 import { usePullRequests, useRepositories } from '@/hooks/use-workspace'
 import type { PullRequest, Repository } from '@/types/workspace'
 import { formatAgo } from '@/utils/format'
+import { TONES } from '@/utils/tones'
 
 const STATUS = {
   open: { tone: 'passed', icon: GitPullRequest, label: 'Open' },
@@ -22,7 +23,7 @@ const STATUS = {
 export function PullRequestsPage() {
   return (
     <>
-      <PageHeading title="Pull requests" note="The latest from your connected repositories, straight from GitHub." />
+      <PageHeading icon={GitPullRequest} tone={TONES.indigo} title="Pull requests" note="The latest from your connected repositories, straight from GitHub." />
       <QueryView query={useRepositories()}>
         {(repositories) =>
           repositories.length > 0 ? (

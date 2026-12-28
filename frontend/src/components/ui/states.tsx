@@ -3,12 +3,14 @@ import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { IconTile, toneStyle } from '@/components/ui/icon-tile'
+import { TONES, type Tone } from '@/utils/tones'
 
-export function EmptyState({ icon: Icon, title, text, children }: { icon: LucideIcon; title: string; text: string; children?: ReactNode }) {
+export function EmptyState({ icon, tone = TONES.violet, title, text, children }: { icon: LucideIcon; tone?: Tone; title: string; text: string; children?: ReactNode }) {
   return (
-    <div className="grid justify-items-center rounded-xl border border-dashed border-line-strong/50 px-6 py-12 text-center">
-      <Icon className="mb-3 size-7 text-thread" aria-hidden />
-      <h2 className="font-semibold">{title}</h2>
+    <div style={toneStyle(tone)} className="tint grid justify-items-center rounded-2xl px-6 py-14 text-center">
+      <IconTile icon={icon} tone={tone} size="lg" className="mb-5 size-16 rounded-3xl [&_svg]:size-8" />
+      <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
       <p className="mt-1.5 max-w-md text-muted">{text}</p>
       {children && <div className="mt-5 flex flex-wrap justify-center gap-2">{children}</div>}
     </div>

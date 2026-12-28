@@ -18,10 +18,10 @@ monaco.editor.defineTheme('codeweave', {
     { token: 'tag', foreground: '7db8ff' },
   ],
   colors: {
-    'editor.background': '#0e0e11',
+    'editor.background': '#100f1a',
     'editor.foreground': '#e6e6ec',
-    'editorLineNumber.foreground': '#71717e',
-    'editorGutter.background': '#0e0e11',
+    'editorLineNumber.foreground': '#77748f',
+    'editorGutter.background': '#100f1a',
     'diffEditor.insertedTextBackground': '#3fd08f26',
     'diffEditor.insertedLineBackground': '#3fd08f17',
     'diffEditor.removedTextBackground': '#ff7b8726',
