@@ -1,3 +1,4 @@
+import { motion } from 'motion/react'
 import { Switch as SwitchPrimitive } from 'radix-ui'
 import { useId, type ComponentProps, type ReactNode } from 'react'
 import { inputStyles } from '@/components/ui/field'
@@ -54,6 +55,7 @@ interface FilterProps<T extends string> {
 
 /** A row of mutually exclusive filters. */
 export function FilterBar<T extends string>({ label, value, options, onChange }: FilterProps<T>) {
+  const pillId = useId()
   return (
     <div role="group" aria-label={label} className="flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-lg border border-line bg-surface p-0.5 lit">
       {options.map((option) => (
@@ -63,11 +65,12 @@ export function FilterBar<T extends string>({ label, value, options, onChange }:
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
           className={cn(
-            'h-7.5 shrink-0 rounded-md px-2.5 text-sm whitespace-nowrap transition-colors max-sm:h-9',
-            option.value === value ? 'bg-raised font-medium text-ink' : 'text-muted hover:text-ink',
+            'relative h-7.5 shrink-0 rounded-md px-2.5 text-sm whitespace-nowrap transition-colors max-sm:h-9',
+            option.value === value ? 'font-medium text-ink' : 'text-muted hover:text-ink',
           )}
         >
-          {option.label}
+          {option.value === value && <motion.span layoutId={pillId} aria-hidden className="absolute inset-0 rounded-md bg-raised" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
+          <span className="relative">{option.label}</span>
         </button>
       ))}
     </div>

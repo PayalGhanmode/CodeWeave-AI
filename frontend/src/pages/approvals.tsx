@@ -28,7 +28,7 @@ export function ApprovalsPage() {
           return (
             <EmptyState icon={CircleCheck} title="Nothing needs your approval" text="When agents finish a task, their change appears here for you to check.">
               <ButtonLink>
-                <Link to="/app/tasks/new">Create AI Task</Link>
+                <Link to="/app/tasks/new">New task</Link>
               </ButtonLink>
             </EmptyState>
           )

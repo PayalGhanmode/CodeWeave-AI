@@ -52,14 +52,14 @@ export function CommandMenu() {
           <Command>
             <div className="flex items-center gap-3 border-b border-line px-4">
               <Search className="size-4 text-muted" aria-hidden />
-              <Command.Input placeholder="Search pages, workflows and repositories" className="h-13 w-full bg-transparent text-sm outline-none placeholder:text-muted" />
+              <Command.Input placeholder="Search pages, tasks and repositories" className="h-13 w-full bg-transparent text-sm outline-none placeholder:text-muted" />
             </div>
             <Command.List className="max-h-[50vh] overflow-y-auto p-2">
               <Command.Empty className="p-6 text-center text-sm text-muted">Nothing matches that search.</Command.Empty>
               <Command.Group heading="Go to" className={groupStyles}>
                 {[NEW_TASK, ...NAVIGATION.flatMap(({ items }) => items)].map(({ to, label, icon: Icon }) => item(`page ${label}`, to, <Icon aria-hidden />, label))}
               </Command.Group>
-              <Command.Group heading="Workflows" className={groupStyles}>
+              <Command.Group heading="Tasks" className={groupStyles}>
                 {workflows.map(({ id, title, repositoryName }) => item(`${title} ${id}`, `/app/workflows/${id}`, <Workflow aria-hidden />, title, repositoryName))}
               </Command.Group>
               <Command.Group heading="Repositories" className={groupStyles}>

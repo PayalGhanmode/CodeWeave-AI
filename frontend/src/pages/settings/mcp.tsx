@@ -1,94 +1,68 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ChevronDown, Plus } from 'lucide-react'
+import { Plug, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/controls'
 import { Dialog } from '@/components/ui/dialog'
 import { Field } from '@/components/ui/field'
 import { PageHeading } from '@/components/ui/panel'
-import { QueryView } from '@/components/ui/states'
-import { useAction, useMcpServers } from '@/hooks/use-workspace'
+import { EmptyState, QueryView } from '@/components/ui/states'
+import { useAccess, useAction, useMcpServers } from '@/hooks/use-workspace'
 import { addMcpServer, removeMcpServer, setMcpEnabled } from '@/services/workspace'
 import type { McpServer } from '@/types/workspace'
-import { plural } from '@/utils/format'
 
 export function McpPage() {
+  const { canManage } = useAccess()
   const [isAdding, setIsAdding] = useState(false)
+  const addButton = canManage && (
+    <Button variant="outline" onClick={() => setIsAdding(true)}>
+      <Plus aria-hidden />
+      Add server
+    </Button>
+  )
   return (
     <>
-      <PageHeading title="MCP servers" note="The tools agents may use. Tools that change something on GitHub always wait for your approval.">
-        <Button variant="outline" onClick={() => setIsAdding(true)}>
-          <Plus aria-hidden />
-          Add server
-        </Button>
+      <PageHeading title="MCP servers" note="Extra tools for your agents. CodeWeave saves the address now and connects to it once agents are running.">
+        {addButton}
       </PageHeading>
       <QueryView query={useMcpServers()}>
-        {(servers) => (
-          <ul className="space-y-3">
-            {servers.map((server) => (
-              <ServerCard key={server.id} server={server} />
-            ))}
-          </ul>
-        )}
+        {(servers) =>
+          servers.length > 0 ? (
+            <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+              {servers.map((server) => (
+                <ServerRow key={server.id} server={server} />
+              ))}
+            </ul>
+          ) : (
+            <EmptyState icon={Plug} title="No servers yet" text="An MCP server gives agents another tool, such as your issue tracker or your documentation." />
+          )
+        }
       </QueryView>
-      <Dialog open={isAdding} onOpenChange={setIsAdding} title="Add an MCP server" description="New servers start turned off, so you can check their tools before agents use them.">
+      <Dialog open={isAdding} onOpenChange={setIsAdding} title="Add an MCP server" description="New servers start turned off. Turn one on when agents may use it.">
         <AddServerForm onDone={() => setIsAdding(false)} />
       </Dialog>
     </>
   )
 }
 
-function ServerCard({ server }: { server: McpServer }) {
+function ServerRow({ server }: { server: McpServer }) {
+  const { canManage } = useAccess()
   const setEnabled = useAction(setMcpEnabled)
   const remove = useAction(removeMcpServer, `${server.name} removed`)
   return (
-    <li className="rounded-xl border border-line bg-surface">
-      <div className="flex items-start gap-4 p-5">
-        <div className="min-w-0 grow">
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 className="font-semibold">{server.name}</h2>
-            <Badge>{server.builtIn ? 'Built in' : 'Added by you'}</Badge>
-          </div>
-          <p className="mt-1 text-sm text-muted">{server.description}</p>
-          <p className="mt-1.5 font-mono text-xs text-muted [overflow-wrap:anywhere]">{server.endpoint}</p>
-          {!server.builtIn && (
-            <Button variant="danger" size="sm" className="mt-3" isLoading={remove.isPending} onClick={() => remove.mutate(server.id)}>
-              Remove
-            </Button>
-          )}
-        </div>
-        <Switch label={`Use ${server.name}`} checked={server.enabled} onCheckedChange={(isEnabled) => setEnabled.mutate({ serverId: server.id, isEnabled })} />
+    <li className="flex items-center gap-4 p-5">
+      <div className="min-w-0 grow">
+        <h2 className="font-semibold">{server.name}</h2>
+        <p className="mt-1 font-mono text-xs text-muted [overflow-wrap:anywhere]">{server.endpoint}</p>
       </div>
-      {server.tools.length > 0 && (
-        <details className="group border-t border-line">
-          <summary className="flex cursor-pointer list-none items-center justify-between rounded-b-xl px-5 py-3 text-sm text-muted hover:text-ink">
-            {plural(server.tools.length, 'tool')}
-            <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
-          </summary>
-          <ul className="divide-y divide-line border-t border-line">
-            {server.tools.map((tool) => (
-              <li key={tool.name} className="flex items-center gap-4 px-5 py-3">
-                <div className="min-w-0 grow">
-                  <p className="flex flex-wrap items-center gap-2.5">
-                    <span className="font-mono text-xs">{tool.name}</span>
-                    {tool.needsApproval && <Badge tone="waiting">Needs approval</Badge>}
-                  </p>
-                  <p className="mt-0.5 text-sm text-muted">{tool.description}</p>
-                </div>
-                <Switch
-                  label={`Use ${tool.name}`}
-                  checked={server.enabled && tool.enabled}
-                  disabled={!server.enabled}
-                  onCheckedChange={(isEnabled) => setEnabled.mutate({ serverId: server.id, tool: tool.name, isEnabled })}
-                />
-              </li>
-            ))}
-          </ul>
-        </details>
+      {canManage && (
+        <Button variant="ghost" size="icon" aria-label={`Remove ${server.name}`} isLoading={remove.isPending} onClick={() => remove.mutate(server.id)}>
+          {!remove.isPending && <Trash2 aria-hidden />}
+        </Button>
       )}
+      <Switch label={`Use ${server.name}`} disabled={!canManage || setEnabled.isPending} checked={server.isEnabled} onCheckedChange={(isEnabled) => setEnabled.mutate({ id: server.id, isEnabled })} />
     </li>
   )
 }

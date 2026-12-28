@@ -23,6 +23,7 @@ export function Badge({ tone = 'neutral', icon: Icon, children }: { tone?: Tone;
 }
 
 const WORKFLOW: Record<WorkflowStatus, [Tone, LucideIcon, string]> = {
+  queued: ['neutral', Clock, 'In queue'],
   running: ['active', CircleDot, 'Running'],
   awaiting_approval: ['waiting', Clock, 'Needs approval'],
   completed: ['passed', CircleCheck, 'Completed'],

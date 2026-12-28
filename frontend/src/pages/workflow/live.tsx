@@ -1,3 +1,4 @@
+import { Hourglass } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Panel, PanelHeader } from '@/components/ui/panel'
@@ -16,6 +17,16 @@ export function LiveWorkspacePage() {
   const isRunning = workflow.status === 'running'
 
   return (
+    <>
+    {workflow.status === 'queued' && (
+      <div className="mb-4 flex items-start gap-3.5 rounded-xl border border-line bg-surface p-5 lit">
+        <Hourglass className="mt-0.5 size-5 shrink-0 text-thread" aria-hidden />
+        <div>
+          <p className="font-medium">Waiting in the queue</p>
+          <p className="mt-1 max-w-prose text-sm text-muted">The AI agents are not connected yet. Your task is saved and will be ready for them. Until then, choose a stage below to see what will happen in it.</p>
+        </div>
+      </div>
+    )}
     <div className="grid items-start gap-4 lg:grid-cols-[19rem_minmax(0,1fr)] xl:grid-cols-[19rem_minmax(0,1fr)_19rem]">
       <Panel>
         <PanelHeader title="Agent workflow">
@@ -38,9 +49,10 @@ export function LiveWorkspacePage() {
           )}
         </PanelHeader>
         <div className="max-h-[36rem] overflow-y-auto pr-1" tabIndex={0} role="region" aria-label="Activity, newest first">
-          <ActivityFeed events={workflow.events} />
+          {workflow.events.length > 0 ? <ActivityFeed events={workflow.events} /> : <p className="text-sm text-muted">{workflow.status === 'queued' ? 'Every step the agents take will be listed here.' : 'No agent worked on this task.'}</p>}
         </div>
       </Panel>
     </div>
+    </>
   )
 }

@@ -5,13 +5,11 @@ import { Panel, PanelHeader } from '@/components/ui/panel'
 import { useNow } from '@/hooks/use-now'
 import { useAction } from '@/hooks/use-workspace'
 import { addReviewComment } from '@/services/workspace'
-import { useSession } from '@/stores/session'
 import type { Workflow } from '@/types/workspace'
 import { formatAgo } from '@/utils/format'
 
 export function ReviewComments({ workflow }: { workflow: Workflow }) {
   const now = useNow()
-  const author = useSession((state) => state.user?.name ?? 'You')
   const files = workflow.results.changes.map(({ path }) => path)
   const [path, setPath] = useState(files[0] ?? '')
   const [body, setBody] = useState('')
@@ -37,7 +35,7 @@ export function ReviewComments({ workflow }: { workflow: Workflow }) {
         className="mt-5 space-y-3"
         onSubmit={(event) => {
           event.preventDefault()
-          add.mutate({ id: workflow.id, path, author, body: body.trim() }, { onSuccess: () => setBody('') })
+          add.mutate({ id: workflow.id, path, body: body.trim() }, { onSuccess: () => setBody('') })
         }}
       >
         <Select label="File" value={path} onChange={(event) => setPath(event.target.value)} options={files.map((file) => ({ value: file, label: file }))} className="max-w-sm" />

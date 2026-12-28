@@ -37,6 +37,10 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.organizations",
     "apps.audit_logs",
+    "apps.notifications",
+    "apps.repositories",
+    "apps.workflows",
+    "apps.agent_settings",
 ]
 
 MIDDLEWARE = [
@@ -118,6 +122,9 @@ REST_FRAMEWORK = {
         "password_reset": "5/hour",
         "refresh": "60/min",
         "add_member": "30/hour",
+        "github": "120/min",
+        "github_search": "30/min",
+        "create_workflow": "30/hour",
     },
     "EXCEPTION_HANDLER": "core.exceptions.exception_handler",
     "NUM_PROXIES": int(os.environ.get("TRUSTED_PROXY_COUNT", "0")),
@@ -138,11 +145,16 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "CodeWeave AI API",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    "ENUM_NAME_OVERRIDES": {"ChatModelEnum": "apps.agent_settings.models.ChatModel"},
 }
 
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173").rstrip("/")
 CORS_ALLOWED_ORIGINS = env_list("ALLOWED_ORIGINS")
 CORS_ALLOW_CREDENTIALS = True
+
+# Optional. Raises GitHub's limit from 60 to 5000 requests an hour.
+GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
+HAS_GEMINI_KEY = bool(os.environ.get("GEMINI_API_KEY"))
 
 EMAIL_HOST = os.environ.get("EMAIL_URL_HOST", "")
 EMAIL_PORT = int(os.environ.get("EMAIL_URL_PORT") or "587")

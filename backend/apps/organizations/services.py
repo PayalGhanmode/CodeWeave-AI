@@ -7,6 +7,7 @@ from django.utils.text import slugify
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 
 from apps.audit_logs import services as audit
+from apps.notifications import services as notifications
 from apps.organizations.models import Organization, OrganizationMembership, Role
 from core.exceptions import Conflict
 
@@ -36,6 +37,20 @@ def get_membership(user, organization_id: UUID) -> OrganizationMembership:
     )
     if membership is None:
         raise NotFound
+    return membership
+
+
+_RANKS = {Role.VIEWER: 0, Role.MEMBER: 1, Role.ADMIN: 2, Role.OWNER: 3}
+_REFUSALS = {
+    Role.MEMBER: "Viewers can look around but not change anything.",
+    Role.ADMIN: "Only owners and admins can do this.",
+}
+
+
+def require_role(user, organization_id: UUID, minimum: Role) -> OrganizationMembership:
+    membership = get_membership(user, organization_id)
+    if _RANKS[membership.role] < _RANKS[minimum]:
+        raise PermissionDenied(_REFUSALS[minimum])
     return membership
 
 
@@ -84,6 +99,13 @@ def add_member(*, user, organization_id: UUID, email: str, role: str) -> Organiz
     if not created:
         raise ValidationError({"email": ["This person is already a member."]})
     _audit_member("organization.member_added", actor, membership, role=role)
+    notifications.notify(
+        [new_user.pk],
+        organization_id,
+        title="You joined a team",
+        text=f"{user.name} added you to {actor.organization.name} as {role}.",
+        link="/app",
+    )
     return membership
 
 

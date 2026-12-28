@@ -6,6 +6,7 @@ from core.health import live, ready
 api_v1 = [
     path("auth/", include("apps.accounts.urls")),
     path("organizations/", include("apps.organizations.urls")),
+    path("notifications/", include("apps.notifications.urls")),
     path("schema/", SpectacularAPIView.as_view(), name="schema"),
 ]
 

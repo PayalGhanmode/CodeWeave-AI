@@ -11,7 +11,7 @@ import { useWorkflows } from '@/hooks/use-workspace'
 import type { WorkflowStatus } from '@/types/workspace'
 import { cn } from '@/utils/cn'
 
-const FILTERS: (WorkflowStatus | 'all')[] = ['all', 'running', 'awaiting_approval', 'completed', 'failed']
+const FILTERS: (WorkflowStatus | 'all')[] = ['all', 'queued', 'running', 'awaiting_approval', 'completed', 'failed', 'cancelled']
 
 export function WorkflowsPage() {
   const [params, setParams] = useSearchParams()
@@ -29,18 +29,18 @@ export function WorkflowsPage() {
 
   return (
     <>
-      <PageHeading title="Workflows" note="Every task your agents have worked on, with its full history.">
+      <PageHeading title="Workflows" note="Every task in this workspace, from the queue to the pull request.">
         <ButtonLink>
           <Link to="/app/tasks/new">
             <Plus aria-hidden />
-            Create AI Task
+            New task
           </Link>
         </ButtonLink>
       </PageHeading>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <input
           type="search"
-          aria-label="Search workflows"
+          aria-label="Search tasks"
           placeholder="Search by title or repository"
           value={search}
           onChange={(event) => update('q', event.target.value)}
@@ -60,7 +60,8 @@ export function WorkflowsPage() {
             (item) => (status === 'all' || item.status === status) && `${item.title} ${item.repositoryName}`.toLowerCase().includes(term),
           )
           if (visible.length === 0) {
-            return <EmptyState icon={WorkflowIcon} title="No workflows match" text="Try another status or a shorter search." />
+            const isFiltered = workflows.length > 0
+            return <EmptyState icon={WorkflowIcon} title={isFiltered ? 'No tasks match' : 'No tasks yet'} text={isFiltered ? 'Try another status or a shorter search.' : 'Describe a change and it joins the queue.'} />
           }
           return (
             <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">

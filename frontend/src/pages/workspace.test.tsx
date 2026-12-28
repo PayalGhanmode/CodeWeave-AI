@@ -2,47 +2,120 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test } from 'vitest'
 import { ada, mockApi, page, renderAt, signInAs } from '@/test/helpers'
+import type { Role } from '@/types/api'
+import { emptyStages } from '@/utils/workflow'
 
-beforeEach(() => {
-  signInAs(ada)
-  mockApi({ 'GET /organizations/': [200, page([{ id: 'o1', name: 'Acme', slug: 'acme', role: 'owner' }])] })
+const ORG = '/organizations/o1'
+const github = { full_name: 'acme/shop', description: 'Online shop', avatar_url: '', html_url: 'https://github.com/acme/shop', language: 'Python', stars: 3, pushed_at: null }
+const repository = { ...github, id: 'r1', default_branch: 'main', open_issues: 2, synced_at: '2026-01-01T00:00:00Z', allows_external_models: true }
+const task = {
+  id: 'w1',
+  number: 7,
+  title: 'Paginate orders',
+  description: 'Add pagination to the order list.',
+  repository_id: 'r1',
+  repository_name: 'acme/shop',
+  target_branch: 'main',
+  status: 'queued',
+  created_by: 'Ada',
+  created_at: '2026-01-01T00:00:00Z',
+  finished_at: null,
+}
+
+/** A small workspace. Each test replaces only the answers it is about. */
+function workspace(handlers: Parameters<typeof mockApi>[0] = {}, role: Role = 'owner') {
+  return mockApi({
+    'GET /organizations/': [200, page([{ id: 'o1', name: 'Acme', slug: 'acme', role }])],
+    [`GET ${ORG}/members/`]: [200, page([])],
+    [`GET ${ORG}/repositories/`]: [200, page([repository])],
+    [`GET ${ORG}/workflows/`]: [200, page([task])],
+    [`GET ${ORG}/activity/`]: [200, { results: [] }],
+    [`GET ${ORG}/repositories/r1/commits/`]: [200, { results: [] }],
+    [`GET ${ORG}/repositories/r1/branches/`]: [200, { results: ['main', 'next'] }],
+    'GET /notifications/': [200, page([])],
+    ...handlers,
+  })
+}
+
+beforeEach(() => signInAs(ada))
+
+test('a new workspace asks for a repository and searches GitHub for it', async () => {
+  const calls = workspace({
+    [`GET ${ORG}/repositories/`]: [200, page([])],
+    [`GET ${ORG}/workflows/`]: [200, page([])],
+    [`GET ${ORG}/repositories/search/?q=acme`]: [200, { results: [github] }],
+    [`POST ${ORG}/repositories/`]: [201, repository],
+  })
+  const router = renderAt('/app')
+  await userEvent.type(await screen.findByLabelText('Find a GitHub repository'), 'acme{Enter}')
+  await userEvent.click(await screen.findByRole('button', { name: 'Connect acme/shop' }))
+  const dialog = await screen.findByRole('dialog')
+  // Code is only shared with AI models when someone chooses it.
+  expect(within(dialog).getByRole('checkbox')).not.toBeChecked()
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Connect repository' }))
+  await waitFor(() => expect(router.state.location.pathname).toBe('/app/repositories/r1'))
+  expect(calls.find(({ method }) => method === 'POST')?.body).toEqual({ full_name: 'acme/shop', allows_external_models: false })
 })
 
-test('the dashboard says what to do next and leads there', async () => {
+test('a task can be created from the dashboard', async () => {
+  const calls = workspace({ [`POST ${ORG}/workflows/`]: [201, task], [`GET ${ORG}/workflows/w1/`]: [200, task] })
   const router = renderAt('/app')
-  const next = await screen.findByRole('region', { name: /is waiting for your approval/ })
-  await userEvent.click(within(next).getByRole('link', { name: /Review and decide/ }))
-  expect(await screen.findByRole('heading', { name: 'Your decision' })).toBeVisible()
-  expect(router.state.location.pathname).toMatch(/^\/app\/approvals\/wf-/)
+  const send = await screen.findByRole('button', { name: 'Create task' })
+  expect(send).toBeDisabled()
+  await userEvent.type(screen.getByLabelText('What should change?'), 'Add pagination. Cover it with tests.')
+  await userEvent.click(send)
+  await waitFor(() => expect(router.state.location.pathname).toBe('/app/workflows/w1'))
+  expect(calls.find(({ method }) => method === 'POST')?.body).toEqual({ title: 'Add pagination', description: 'Add pagination. Cover it with tests.', repository_id: 'r1', target_branch: 'main' })
+  expect(await screen.findByText('Waiting in the queue')).toBeVisible()
+})
+
+test('the task form is checked before it is sent', async () => {
+  const calls = workspace()
+  renderAt('/app/tasks/new')
+  await userEvent.click(await screen.findByRole('button', { name: 'Add to queue' }))
+  expect(await screen.findByText('Give the task a short title.')).toBeVisible()
+  expect(await screen.findByRole('option', { name: 'next' })).toBeInTheDocument()
+  expect(calls.some(({ method }) => method === 'POST')).toBe(false)
+})
+
+test('no task can start on a repository that is closed to AI models', async () => {
+  workspace({ [`GET ${ORG}/repositories/`]: [200, page([{ ...repository, allows_external_models: false }])] })
+  renderAt('/app/tasks/new')
+  expect(await screen.findByText('This repository is closed to AI models')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Add to queue' })).toBeDisabled()
+})
+
+test('viewers get no controls that the server would refuse', async () => {
+  workspace({ [`GET ${ORG}/workflows/w1/`]: [200, task] }, 'viewer')
+  renderAt('/app/workflows/w1')
+  expect(await screen.findByRole('heading', { name: 'Paginate orders' })).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
 })
 
 test('approving needs an explicit confirmation', async () => {
-  const router = renderAt('/app/approvals/wf-1047')
+  const stages = emptyStages().map((stage) => ({ ...stage, status: stage.key === 'approval' ? 'running' : 'completed' }))
+  const results = { score: 95, coverage: 90, findings: [], tests: [], changes: [{ path: 'a.py', language: 'python', summary: 'Adds pages.', before: '', after: 'x = 1' }] }
+  const finished = { ...task, status: 'awaiting_approval', stages, results }
+  const calls = workspace({ [`GET ${ORG}/workflows/w1/`]: [200, finished], [`POST ${ORG}/workflows/w1/decision/`]: [204] })
+  const router = renderAt('/app/approvals/w1')
   await userEvent.click(await screen.findByRole('button', { name: 'Approve changes' }))
   const dialog = await screen.findByRole('dialog')
   const submit = within(dialog).getByRole('button', { name: 'Approve and open pull request' })
   expect(submit).toBeDisabled()
-  await userEvent.type(within(dialog).getByRole('textbox'), 'Checked with the team')
-  expect(submit).toBeDisabled()
   await userEvent.click(within(dialog).getByRole('checkbox'))
   await userEvent.click(submit)
-  await waitFor(() => expect(router.state.location.pathname).toBe('/app/workflows/wf-1047'))
+  await waitFor(() => expect(router.state.location.pathname).toBe('/app/workflows/w1'))
+  expect(calls.find(({ method }) => method === 'POST')?.body).toEqual({ type: 'approve', comment: '' })
 })
 
-test('a new task is checked, then opens its live workspace', async () => {
-  const router = renderAt('/app/tasks/new')
-  const start = await screen.findByRole('button', { name: 'Start agents' })
-  await userEvent.click(start)
-  expect(await screen.findByText('Give the task a short title.')).toBeVisible()
-
-  await userEvent.click(screen.getByRole('button', { name: 'Speed up a slow list' }))
-  await userEvent.click(start)
-  await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/app\/workflows\/wf-/))
-  expect(await screen.findByRole('heading', { name: 'Speed up a slow list' })).toBeVisible()
-})
-
-test('agents cannot start on a private repository without consent', async () => {
-  renderAt('/app/tasks/new?repository=billing-service')
-  expect(await screen.findByText('This private repository is blocked from outside models')).toBeVisible()
-  expect(screen.getByRole('button', { name: 'Start agents' })).toBeDisabled()
+test('the guide shows real progress and starts the tour', async () => {
+  workspace()
+  renderAt('/app/guide')
+  const steps = await screen.findByRole('region', { name: 'Your first steps' })
+  await waitFor(() => expect(within(steps).getAllByLabelText('Done')).toHaveLength(3))
+  expect(within(steps).getByRole('link', { name: /Add a member/ })).toBeVisible()
+  await userEvent.click(screen.getByRole('button', { name: 'Take the tour' }))
+  expect(await screen.findByRole('dialog', { name: 'Start with your code' })).toBeVisible()
+  await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+  expect(await screen.findByRole('dialog', { name: 'Give the agents work' })).toBeVisible()
 })

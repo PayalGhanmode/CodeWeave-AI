@@ -23,7 +23,7 @@ function Ready({ stage, children }: { stage: StageKey; children: ReactNode }) {
   return (
     <EmptyState
       icon={Hourglass}
-      title={hasStopped ? 'This stage did not run' : 'Not ready yet'}
+      title={hasStopped ? 'This stage did not run' : 'Nothing here yet'}
       text={hasStopped ? 'The workflow stopped before it got here.' : `Results appear here as soon as the ${STAGES[stage].agent} agent is done.`}
     />
   )

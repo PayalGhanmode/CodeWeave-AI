@@ -9,16 +9,19 @@ function withCursor(path: string, cursor: string | null) {
   return cursor ? `${path}?cursor=${encodeURIComponent(cursor)}` : path
 }
 
-export async function listOrganizations() {
-  const all: Organization[] = []
+/** Reads every page of a list. */
+export async function listAll<T>(path: string) {
+  const all: T[] = []
   let cursor: string | null = null
   do {
-    const page: Page<Organization> = await api(withCursor('/organizations/', cursor))
+    const page: Page<T> = await api(withCursor(path, cursor))
     all.push(...page.results)
     cursor = cursorFrom(page.next)
   } while (cursor)
   return all
 }
+
+export const listOrganizations = () => listAll<Organization>('/organizations/')
 
 export function createOrganization(values: { name: string }) {
   return api<Organization>('/organizations/', { method: 'POST', body: values })

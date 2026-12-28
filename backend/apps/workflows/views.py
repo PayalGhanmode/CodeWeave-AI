@@ -1,0 +1,52 @@
+from drf_spectacular.utils import extend_schema
+from rest_framework import status
+from rest_framework.generics import ListAPIView
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.organizations.services import get_membership
+from apps.workflows import serializers, services
+from apps.workflows.models import Workflow
+
+
+class WorkflowListView(ListAPIView):
+    serializer_class = serializers.WorkflowSerializer
+    queryset = Workflow.objects.none()
+
+    def get_throttles(self):
+        self.throttle_scope = "create_workflow" if self.request.method == "POST" else None
+        return super().get_throttles()
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return self.queryset
+        membership = get_membership(self.request.user, self.kwargs["organization_id"])
+        return membership.organization.workflows.select_related("repository", "created_by")
+
+    @extend_schema(
+        request=serializers.CreateWorkflowSerializer,
+        responses={201: serializers.WorkflowSerializer},
+    )
+    def post(self, request, organization_id):
+        data = serializers.CreateWorkflowSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        workflow = services.create(
+            user=request.user, organization_id=organization_id, **data.validated_data
+        )
+        return Response(self.get_serializer(workflow).data, status=status.HTTP_201_CREATED)
+
+
+class WorkflowDetailView(APIView):
+    @extend_schema(responses=serializers.WorkflowSerializer)
+    def get(self, request, organization_id, workflow_id):
+        workflow = services.get_workflow(request.user, organization_id, workflow_id)
+        return Response(serializers.WorkflowSerializer(workflow).data)
+
+
+class WorkflowCancelView(APIView):
+    @extend_schema(request=None, responses=serializers.WorkflowSerializer)
+    def post(self, request, organization_id, workflow_id):
+        workflow = services.cancel(
+            user=request.user, organization_id=organization_id, workflow_id=workflow_id
+        )
+        return Response(serializers.WorkflowSerializer(workflow).data)

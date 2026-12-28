@@ -72,6 +72,7 @@ export const routes = [
               { path: 'approvals', element: screen(approvals, 'ApprovalsPage') },
               { path: 'approvals/:workflowId', element: screen(approvals, 'ApprovalDetailPage') },
               { path: 'pull-requests', element: screen(() => import('@/pages/pull-requests'), 'PullRequestsPage') },
+              { path: 'guide', element: screen(() => import('@/pages/guide'), 'GuidePage') },
               { path: 'analytics', element: screen(() => import('@/pages/analytics'), 'AnalyticsPage') },
               {
                 path: 'settings',

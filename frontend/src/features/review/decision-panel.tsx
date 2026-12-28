@@ -51,7 +51,7 @@ export function DecisionPanel({ workflow }: { workflow: Workflow }) {
         ))}
       </ul>
       <p className="mt-4 text-sm text-muted">
-        Approving creates branch <span className="font-mono text-xs text-ink">codeweave/{workflow.id}</span>, commits {plural(workflow.results.changes.length, 'file')} and opens a pull request into{' '}
+        Approving creates branch <span className="font-mono text-xs text-ink">codeweave/task-{workflow.number}</span>, commits {plural(workflow.results.changes.length, 'file')} and opens a pull request into{' '}
         <span className="font-mono text-xs text-ink">{workflow.branch}</span>.
       </p>
       <div className="mt-5 flex flex-wrap gap-2">

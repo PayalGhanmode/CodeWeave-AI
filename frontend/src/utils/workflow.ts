@@ -1,7 +1,11 @@
-import type { Finding, Risk, StageKey, Workflow } from '@/types/workspace'
+import type { Finding, Risk, Stage, StageKey, Workflow } from '@/types/workspace'
 import { countChanges } from '@/utils/diff'
+import { STAGE_ORDER } from '@/utils/stages'
 
-export const getStage = (workflow: Workflow, key: StageKey) => {
+/** The stages of a task that no agent has worked on yet. */
+export const emptyStages = (): Stage[] => STAGE_ORDER.map((key) => ({ key, status: 'waiting', round: 1, elapsedMs: 0, progress: 0, tokens: 0, log: [], runs: [] }))
+
+export const getStage = (workflow: Pick<Workflow, 'stages'>, key: StageKey) => {
   const stage = workflow.stages.find((item) => item.key === key)
   if (!stage) throw new Error(`Workflow has no ${key} stage`)
   return stage
@@ -21,6 +25,8 @@ export function activeTime(workflow: Workflow) {
     return sum + Math.max(0, own - reviewTime)
   }, 0)
 }
+
+export const hasStarted = (workflow: Workflow) => workflow.stages.some(({ status }) => status !== 'waiting')
 
 /** The stage a person most likely wants to see. */
 export function focusStage(workflow: Workflow): StageKey {

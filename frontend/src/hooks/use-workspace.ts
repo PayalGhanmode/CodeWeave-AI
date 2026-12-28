@@ -1,45 +1,101 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useMutation, useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { useOrganizations } from '@/hooks/use-organizations'
 import * as workspace from '@/services/workspace'
+import type { Repository } from '@/types/workspace'
 
-/** All product data shares this prefix, so one live update can refresh it. */
-const key = (...parts: string[]) => ['workspace', ...parts]
+/** How often open screens ask for changes made by other people. */
+const LIVE = { refetchInterval: 15_000 }
+/** GitHub data changes slowly, and every request counts against a limit. */
+const GITHUB = { staleTime: 5 * 60_000, retry: false }
 
-export const useRepositories = () => useQuery({ queryKey: key('repositories'), queryFn: workspace.listRepositories })
-export const useAvailableRepositories = () => useQuery({ queryKey: key('available'), queryFn: workspace.listAvailableRepositories })
-export const useWorkflows = () => useQuery({ queryKey: key('workflows'), queryFn: workspace.listWorkflows })
-export const useWorkflow = (id: string) => useQuery({ queryKey: key('workflow', id), queryFn: () => workspace.getWorkflow(id), retry: false })
-export const usePullRequests = () => useQuery({ queryKey: key('pull-requests'), queryFn: workspace.listPullRequests })
-export const useUsage = () => useQuery({ queryKey: key('usage'), queryFn: workspace.getUsage })
-export const useMcpServers = () => useQuery({ queryKey: key('servers'), queryFn: workspace.listMcpServers })
-export const useAgents = () => useQuery({ queryKey: key('agents'), queryFn: workspace.listAgents })
-export const useLlmConfig = () => useQuery({ queryKey: key('llm'), queryFn: workspace.getLlmConfig })
-export const useNotifications = () => useQuery({ queryKey: key('notifications'), queryFn: workspace.listNotifications })
-
-/** Keeps every open screen current while the app is open. */
-export function useLiveUpdates() {
-  const queryClient = useQueryClient()
-  useEffect(
-    () =>
-      workspace.subscribeToUpdates((event) => {
-        if (event.type === 'changed') void queryClient.invalidateQueries({ queryKey: key() })
-        else {
-          void queryClient.invalidateQueries({ queryKey: key('workflow', event.id) })
-          void queryClient.invalidateQueries({ queryKey: key('workflows') })
-        }
-      }),
-    [queryClient],
-  )
+function useWorkspaceQuery<T>(name: string, load: (organizationId: string) => Promise<T>, options: { refetchInterval?: number; retry?: boolean; enabled?: boolean } = {}) {
+  const { current } = useOrganizations()
+  const id = current?.id
+  return useQuery({ ...options, queryKey: ['workspace', id, name], queryFn: () => load(id ?? ''), enabled: id !== undefined && options.enabled !== false })
 }
 
-/** Runs a change, then reports the outcome. */
-export function useAction<Input, Output>(action: (input: Input) => Promise<Output>, success?: string) {
+export const useRepositories = () => useWorkspaceQuery('repositories', workspace.listRepositories)
+export const useWorkflows = () => useWorkspaceQuery('workflows', workspace.listWorkflows, LIVE)
+export const useWorkflow = (id: string) => useWorkspaceQuery(`workflow ${id}`, (organizationId) => workspace.getWorkflow(organizationId, id), { ...LIVE, retry: false })
+export const useActivity = () => useWorkspaceQuery('activity', workspace.listActivity, LIVE)
+export const useMcpServers = () => useWorkspaceQuery('servers', workspace.listMcpServers)
+export const useAgents = () => useWorkspaceQuery('agents', workspace.listAgents)
+export const useLlmConfig = () => useWorkspaceQuery('llm', workspace.getLlmConfig)
+export const useNotifications = () => useQuery({ queryKey: ['notifications'], queryFn: workspace.listNotifications, ...LIVE })
+
+/** What the signed-in person may do in the current organization. The API checks this too. */
+export function useAccess() {
+  const role = useOrganizations().current?.role
+  return { canWork: role !== undefined && role !== 'viewer', canManage: role === 'owner' || role === 'admin' }
+}
+
+export function useGitHubSearch(text: string) {
+  const id = useOrganizations().current?.id
+  return useQuery({ ...GITHUB, queryKey: ['github', 'search', text], queryFn: () => workspace.searchGitHub(id ?? '', text), enabled: id !== undefined && text.length > 1 })
+}
+
+/** Live data about one repository. */
+function useRepositoryQuery<T>(repositoryId: string, name: string, load: (organizationId: string, id: string) => Promise<T>, isEnabled = true) {
+  const id = useOrganizations().current?.id
+  return useQuery({ ...GITHUB, queryKey: ['github', repositoryId, name], queryFn: () => load(id ?? '', repositoryId), enabled: id !== undefined && repositoryId !== '' && isEnabled })
+}
+export const useBranches = (id: string) => useRepositoryQuery(id, 'branches', workspace.listBranches)
+export const useFiles = (id: string) => useRepositoryQuery(id, 'files', workspace.listFiles)
+export const useFile = (id: string, path: string | undefined) => useRepositoryQuery(id, `file ${path}`, (organizationId) => workspace.getFile(organizationId, id, path ?? ''), path !== undefined)
+
+function combine<T>(repositories: Repository[], results: UseQueryResult<T[]>[]) {
+  const failed = results.findIndex(({ error }) => error)
+  return {
+    items: results.flatMap(({ data = [] }, index) => {
+      const repository = repositories[index]
+      return repository ? [{ repository, data }] : []
+    }),
+    isPending: results.some(({ isPending }) => isPending),
+    error: failed === -1 ? null : `${repositories[failed]?.name}: ${results[failed]?.error?.message}`,
+  }
+}
+
+/** The same kind of data from several repositories. One failure does not hide the others. */
+export function useCommits(repositories: Repository[]) {
+  const id = useOrganizations().current?.id ?? ''
+  return useQueries({
+    queries: repositories.map((repository) => ({ ...GITHUB, queryKey: ['github', repository.id, 'commits'], queryFn: () => workspace.listCommits(id, repository.id) })),
+    combine: (results) => combine(repositories, results),
+  })
+}
+export function usePullRequests(repositories: Repository[]) {
+  const id = useOrganizations().current?.id ?? ''
+  return useQueries({
+    queries: repositories.map((repository) => ({ ...GITHUB, queryKey: ['github', repository.id, 'pull-requests'], queryFn: () => workspace.listPullRequests(id, repository.id) })),
+    combine: (results) => combine(repositories, results),
+  })
+}
+
+/** Runs a change in the current organization, reports the outcome and refreshes what is on screen. */
+export function useAction<Input, Output>(action: (organizationId: string, input: Input) => Promise<Output>, success?: string) {
+  const queryClient = useQueryClient()
+  const id = useOrganizations().current?.id
   return useMutation({
-    mutationFn: async (input: Input) => action(input),
+    mutationFn: async (input: Input) => {
+      if (!id) throw new Error('Choose an organization first.')
+      return action(id, input)
+    },
     onSuccess: () => {
       if (success) toast.success(success)
+      return queryClient.invalidateQueries({ queryKey: ['workspace', id] })
     },
     onError: (error) => toast.error(error.message),
   })
+}
+
+export function useMarkNotificationsRead() {
+  const queryClient = useQueryClient()
+  return useMutation({ mutationFn: workspace.markNotificationsRead, onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications'] }) })
+}
+
+export function useSyncRepository(repositoryId: string) {
+  const queryClient = useQueryClient()
+  const sync = useAction(workspace.syncRepository, 'Up to date with GitHub')
+  return { ...sync, run: () => sync.mutate(repositoryId, { onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['github', repositoryId] }) }) }
 }

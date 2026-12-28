@@ -24,7 +24,7 @@ const THREADS: { to: StageKey; path: string }[] = STAGE_ORDER.slice(1).flatMap((
 })
 
 interface WeaveProps {
-  workflow: Workflow
+  workflow: Pick<Workflow, 'stages' | 'round'>
   selected?: StageKey
   onSelect?: (key: StageKey) => void
 }

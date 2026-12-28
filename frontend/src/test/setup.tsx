@@ -1,7 +1,6 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup, configure } from '@testing-library/react'
 import { afterEach, beforeEach, vi } from 'vitest'
-import { reset } from '@/mocks/store'
 import { queryClient } from '@/services/query-client'
 import { useSession } from '@/stores/session'
 
@@ -20,7 +19,6 @@ Element.prototype.scrollIntoView ??= () => {}
 window.scrollTo = () => {}
 
 beforeEach(() => {
-  reset()
   useSession.setState({ status: 'signed-out', user: null, accessToken: null })
   localStorage.clear()
 })

@@ -1,6 +1,10 @@
 # Database design
 
-Status: **proposed**, nothing here is implemented yet.
+Status: users, organizations, memberships, repositories, workflows, agent and model settings, MCP servers, notifications and the audit log exist. The rest is proposed. Until the GitHub App and the agent engine arrive, the existing tables are simpler than described here:
+
+- `Repository` has no installation, and holds public repositories only. `allows_external_models` stands in for `DataConsent`.
+- `Workflow` carries its own status and a number that counts up within the organization. Executions come with the agent engine.
+- Disconnecting a repository deletes its workflows after a confirmation, because there is no execution history to keep yet.
 
 PostgreSQL with pgvector, accessed through the Django ORM. LangGraph checkpoint tables live in a separate `langgraph` schema and are owned by the LangGraph Postgres checkpointer, not by Django migrations.
 

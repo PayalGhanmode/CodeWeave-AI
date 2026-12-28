@@ -1,7 +1,7 @@
 import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { ButtonLink } from '@/components/ui/button'
-import { LiveDemo } from '@/features/landing/demo'
+import { StageExplorer } from '@/features/guide/stage-explorer'
 import { Proof } from '@/features/landing/proof'
 import { Ribbon } from '@/features/landing/ribbon'
 import { useSession } from '@/stores/session'
@@ -42,8 +42,8 @@ export function LandingPage() {
             </ButtonLink>
           </div>
           <div id="product" className="mt-14 scroll-mt-20 md:mt-20">
-            <LiveDemo />
-            <p className="mt-4 text-center text-sm text-muted">CodeWeave AI is in development. This run is simulated, and you can explore the whole workspace with sample data.</p>
+            <StageExplorer />
+            <p className="mt-4 text-center text-sm text-muted">CodeWeave AI is in development. You can connect repositories and queue tasks today; the agents come next.</p>
           </div>
         </div>
       </section>

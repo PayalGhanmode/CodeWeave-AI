@@ -1,4 +1,4 @@
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { Series } from '@/components/charts/chart-card'
 import { formatDate } from '@/utils/format'
 
@@ -48,22 +48,6 @@ export function StackedBars({ rows, series, format }: TimeChartProps) {
           <Bar key={key} dataKey={key} stackId="all" fill={color} stroke="#131317" strokeWidth={1} maxBarSize={24} radius={[3, 3, 0, 0]} isAnimationActive={false} />
         ))}
       </BarChart>
-    </ResponsiveContainer>
-  )
-}
-
-export function Lines({ rows, series, format, domain }: TimeChartProps & { domain?: [number, number] }) {
-  return (
-    <ResponsiveContainer width="100%" height="100%">
-      <AreaChart data={rows} margin={margin}>
-        {grid}
-        {xAxis}
-        <YAxis width={44} domain={domain} tickFormatter={format} {...axis} />
-        <Tooltip cursor={{ stroke: '#71717e' }} content={(props) => <Tip {...props} series={series} format={format} />} />
-        {series.map(({ key, color }) => (
-          <Area key={key} dataKey={key} type="monotone" stroke={color} strokeWidth={2} fill={color} fillOpacity={0.12} activeDot={{ r: 5, stroke: '#131317', strokeWidth: 2 }} isAnimationActive={false} />
-        ))}
-      </AreaChart>
     </ResponsiveContainer>
   )
 }

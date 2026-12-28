@@ -3,10 +3,10 @@ import { persist } from 'zustand/middleware'
 
 interface UiState {
   isSidebarCollapsed: boolean
-  isGuideHidden: boolean
+  isTourOpen: boolean
   isSearchOpen: boolean
   toggleSidebar: () => void
-  setGuideHidden: (isHidden: boolean) => void
+  setTourOpen: (isOpen: boolean) => void
   setSearchOpen: (isOpen: boolean) => void
 }
 
@@ -14,12 +14,12 @@ export const useUi = create<UiState>()(
   persist(
     (set) => ({
       isSidebarCollapsed: false,
-      isGuideHidden: false,
+      isTourOpen: false,
       isSearchOpen: false,
       toggleSidebar: () => set((state) => ({ isSidebarCollapsed: !state.isSidebarCollapsed })),
-      setGuideHidden: (isGuideHidden) => set({ isGuideHidden }),
+      setTourOpen: (isTourOpen) => set({ isTourOpen }),
       setSearchOpen: (isSearchOpen) => set({ isSearchOpen }),
     }),
-    { name: 'codeweave-ui', partialize: ({ isSidebarCollapsed, isGuideHidden }) => ({ isSidebarCollapsed, isGuideHidden }) },
+    { name: 'codeweave-ui', partialize: ({ isSidebarCollapsed }) => ({ isSidebarCollapsed }) },
   ),
 )

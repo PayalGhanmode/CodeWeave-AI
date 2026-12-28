@@ -1,131 +1,114 @@
+import { Bot, ChartColumn } from 'lucide-react'
+import { motion } from 'motion/react'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { ChartCard, type Series } from '@/components/charts/chart-card'
-import { Lines, StackedBars } from '@/components/charts/time-charts'
+import { StackedBars } from '@/components/charts/time-charts'
+import { ButtonLink } from '@/components/ui/button'
 import { FilterBar } from '@/components/ui/controls'
 import { MetricStrip } from '@/components/ui/metric-strip'
 import { PageHeading, Panel, PanelHeader } from '@/components/ui/panel'
-import { QueryView } from '@/components/ui/states'
-import { useUsage, useWorkflows } from '@/hooks/use-workspace'
-import type { DailyUsage, Workflow } from '@/types/workspace'
-import { formatCompact, formatDate, formatDuration } from '@/utils/format'
-import { STAGE_ORDER, STAGES } from '@/utils/stages'
-import { comparePeriods, groupDays, RANGES, type Range } from '@/utils/usage'
+import { EmptyState, QueryView } from '@/components/ui/states'
+import { CommitChart } from '@/features/repositories/commit-chart'
+import { Avatar } from '@/features/repositories/repository-parts'
+import { useNow } from '@/hooks/use-now'
+import { useCommits, useRepositories, useWorkflows } from '@/hooks/use-workspace'
+import type { Repository, Workflow } from '@/types/workspace'
+import { countPerDay, RANGES, topAuthors, type Range } from '@/utils/activity'
+import { formatDate, plural } from '@/utils/format'
 
-const SUCCESS: Series[] = [{ key: 'successRate', label: 'Success rate', color: 'var(--color-series-1)' }]
-const TIME: Series[] = [{ key: 'minutes', label: 'Agent time', color: 'var(--color-series-2)' }]
-const TOKENS: Series[] = [
-  { key: 'inputTokens', label: 'Input tokens', color: 'var(--color-series-1)' },
-  { key: 'outputTokens', label: 'Output tokens', color: 'var(--color-series-2)' },
-]
-/** Divides each range evenly, so no point covers a shorter period than the others. */
-const BUCKET_DAYS: Record<Range, number> = { '7': 1, '30': 5, '90': 10 }
-const signed = (value: number, digits: number) => `${value > 0 ? '+' : ''}${value.toFixed(digits)}`
-const percent = (value: number) => `${Math.round(value)}%`
-const minutes = (value: number) => `${Number(value.toFixed(1))}m`
+const TASKS: Series[] = [{ key: 'count', label: 'Tasks created', color: 'var(--color-series-2)' }]
 
 export function AnalyticsPage() {
   const [range, setRange] = useState<Range>('30')
   const workflows = useWorkflows()
   return (
     <>
-      <PageHeading title="Analytics" note="How reliably your agents finish work, how long they take and what they use.">
+      <PageHeading title="Analytics" note="Tasks in this workspace, and commits from your connected repositories.">
         <FilterBar label="Period" value={range} onChange={setRange} options={[...RANGES]} />
       </PageHeading>
-      <QueryView query={useUsage()}>{(usage) => <Analytics usage={usage} range={range} workflows={workflows.data ?? []} />}</QueryView>
+      <QueryView query={useRepositories()}>
+        {(repositories) =>
+          repositories.length > 0 ? (
+            <QueryView query={workflows}>{(list) => <Analytics repositories={repositories} workflows={list} days={Number(range)} />}</QueryView>
+          ) : (
+            <EmptyState icon={ChartColumn} title="Nothing to measure yet" text="Connect a repository and its activity shows up here.">
+              <ButtonLink>
+                <Link to="/app/repositories/connect">Connect repository</Link>
+              </ButtonLink>
+            </EmptyState>
+          )
+        }
+      </QueryView>
     </>
   )
 }
 
-function Analytics({ usage, range, workflows }: { usage: DailyUsage[]; range: Range; workflows: Workflow[] }) {
-  const { days, current, previous } = comparePeriods(usage, range)
-  const size = BUCKET_DAYS[range]
-  const rows = groupDays(days, size)
-    .filter(({ completed, failed }) => completed + failed > 0)
-    .map((day) => ({ ...day, successRate: (day.completed / (day.completed + day.failed)) * 100 }))
-  const per = size === 1 ? 'per day' : `every ${size} days`
-  const rate = current.successRate - previous.successRate
-  const time = current.minutes - previous.minutes
-  const tokens = previous.tokens ? ((current.tokens - previous.tokens) / previous.tokens) * 100 : 0
-  const runs = current.completed + current.failed
-  const runChange = runs - previous.completed - previous.failed
-  const label = (row: { day: number }) => formatDate(row.day)
+function Analytics({ repositories, workflows, days }: { repositories: Repository[]; workflows: Workflow[]; days: number }) {
+  const now = useNow(60 * 60_000)
+  const rows = countPerDay(
+    workflows.map(({ createdAt }) => createdAt),
+    days,
+    now,
+  )
+  const start = rows[0]?.day ?? now
+  const recent = workflows.filter(({ createdAt }) => createdAt >= start)
+  const count = (...statuses: Workflow['status'][]) => recent.filter(({ status }) => statuses.includes(status)).length
 
   return (
     <div className="space-y-4">
       <MetricStrip
         className="xl:grid-cols-4"
         metrics={[
-          { label: 'Finished workflows', value: String(runs), change: { value: runChange, isGoodWhenUp: true, text: `${signed(runChange, 0)} compared with before` } },
-          { label: 'Success rate', value: `${current.successRate.toFixed(1)}%`, change: { value: rate, isGoodWhenUp: true, text: `${signed(rate, 1)} points` } },
-          { label: 'Average agent time', value: `${current.minutes.toFixed(1)} min`, change: { value: time, isGoodWhenUp: false, text: `${signed(time, 1)} min` } },
-          { label: 'Tokens used', value: formatCompact(current.tokens), change: { value: tokens, isGoodWhenUp: false, text: `${signed(tokens, 0)}% compared with before` } },
+          { label: 'Tasks created', value: recent.length, note: `In the last ${days} days` },
+          { label: 'Still active', value: count('queued', 'running', 'awaiting_approval'), note: 'Queued, running or waiting for you' },
+          { label: 'Completed', value: count('completed'), note: 'Ended with a pull request' },
+          { label: 'Cancelled', value: count('cancelled'), note: 'Stopped by a person' },
         ]}
       />
-      <div className="grid gap-4 xl:grid-cols-2">
-        <ChartCard title="Success rate" note={`Share of workflows that finished, ${per}`} series={SUCCESS} rows={rows} rowLabel={label} value={(row) => percent(row.successRate)}>
-          <Lines rows={rows} series={SUCCESS} format={percent} domain={[0, 100]} />
+      <div className="grid items-start gap-4 xl:grid-cols-2">
+        <CommitChart repositories={repositories} days={days} now={now} />
+        <ChartCard title="Tasks created" note={`${plural(recent.length, 'task')} in the last ${days} days`} series={TASKS} rows={rows} rowLabel={({ day }) => formatDate(day)} value={({ count: value }) => String(value)}>
+          <StackedBars rows={rows} series={TASKS} format={String} />
         </ChartCard>
-        <ChartCard title="Average agent time" note={`Minutes per workflow, ${per}`} series={TIME} rows={rows} rowLabel={label} value={(row) => minutes(row.minutes)}>
-          <Lines rows={rows} series={TIME} format={minutes} />
-        </ChartCard>
+        <Contributors repositories={repositories} since={start} days={days} />
+        <Panel className="grid h-full content-center justify-items-center p-8 text-center">
+          <Bot className="size-7 text-thread" aria-hidden />
+          <h2 className="mt-3 font-semibold">Agent performance</h2>
+          <p className="mt-1.5 max-w-sm text-sm text-muted">Success rate, agent time and token use appear after agents finish their first task.</p>
+        </Panel>
       </div>
-      <ChartCard title="Token usage" note={`Tokens sent to and received from models, ${per}`} series={TOKENS} rows={rows} rowLabel={label} value={(row, key) => formatCompact(row[key as 'inputTokens'])}>
-        <StackedBars rows={rows} series={TOKENS} format={formatCompact} />
-      </ChartCard>
-      <AgentTable workflows={workflows} />
     </div>
   )
 }
 
-function AgentTable({ workflows }: { workflows: Workflow[] }) {
-  const rows = STAGE_ORDER.filter((key) => key !== 'approval' && key !== 'pull_request').map((key) => {
-    const runs = workflows.flatMap(({ stages }) =>
-      stages
-        .filter((stage) => stage.key === key)
-        .flatMap((stage) => [
-          ...stage.runs,
-          ...(stage.status === 'completed' || stage.status === 'failed' ? [{ status: stage.status, durationMs: stage.elapsedMs, tokens: stage.tokens }] : []),
-        ]),
-    )
-    const average = (pick: (run: (typeof runs)[number]) => number) => (runs.length ? runs.reduce((sum, run) => sum + pick(run), 0) / runs.length : 0)
-    return {
-      key,
-      runs: runs.length,
-      success: average(({ status }) => (status === 'completed' ? 100 : 0)),
-      duration: average(({ durationMs }) => durationMs),
-      tokens: average(({ tokens }) => tokens),
-    }
-  })
+function Contributors({ repositories, since, days }: { repositories: Repository[]; since: number; days: number }) {
+  const { items, isPending } = useCommits(repositories)
+  const authors = topAuthors(
+    items.flatMap(({ data }) => data).filter(({ at }) => at >= since),
+    6,
+  )
+  const most = authors[0]?.count ?? 1
   return (
     <Panel>
-      <PanelHeader title="Agent performance" note="From the workflows in your list, including repeated rounds" />
-      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Agent performance">
-        <table className="w-full min-w-[36rem] text-sm">
-          <thead className="text-left text-muted">
-            <tr>
-              <th className="pb-2 font-normal">Agent</th>
-              {['Runs', 'Success', 'Average time', 'Average tokens'].map((heading) => (
-                <th key={heading} className="pb-2 text-right font-normal">
-                  {heading}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="tabular-nums">
-            {rows.map(({ key, runs, success, duration, tokens }) => (
-              <tr key={key} className="border-t border-line">
-                <th scope="row" className="py-3 text-left font-medium">
-                  {STAGES[key].agent}
-                </th>
-                <td className="py-3 text-right">{runs}</td>
-                <td className="py-3 text-right">{percent(success)}</td>
-                <td className="py-3 text-right">{formatDuration(duration)}</td>
-                <td className="py-3 text-right">{formatCompact(tokens)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <PanelHeader title="Most active people" note={`By commits in the last ${days} days, from the latest 100 per repository`} />
+      {!isPending && authors.length === 0 && <p className="text-sm text-muted">No commits in this period.</p>}
+      <ol className="space-y-3.5">
+        {authors.map(({ name, count, avatarUrl }) => (
+          <li key={name} className="flex items-center gap-3 text-sm">
+            <Avatar url={avatarUrl} className="size-7 rounded-full" />
+            <span className="min-w-0 grow">
+              <span className="flex justify-between gap-3">
+                <span className="truncate font-medium">{name}</span>
+                <span className="text-muted tabular-nums">{count}</span>
+              </span>
+              <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-raised">
+                <motion.span className="block h-full rounded-full bg-series-1" initial={{ width: 0 }} animate={{ width: `${(count / most) * 100}%` }} transition={{ duration: 0.6, ease: 'easeOut' }} />
+              </span>
+            </span>
+          </li>
+        ))}
+      </ol>
     </Panel>
   )
 }

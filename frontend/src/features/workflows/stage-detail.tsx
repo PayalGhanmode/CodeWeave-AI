@@ -10,7 +10,7 @@ import { formatCompact, formatDuration, formatTime } from '@/utils/format'
 import { STAGES } from '@/utils/stages'
 
 export function StageDetail({ workflow, stage }: { workflow: Workflow; stage: Stage }) {
-  const { label, agent, icon: Icon, duty, tools } = STAGES[stage.key]
+  const { label, agent, icon: Icon, duty, tools, input, output } = STAGES[stage.key]
   const { progress } = stage
   const needsYou = stage.key === 'approval' && stage.status === 'running'
 
@@ -57,6 +57,19 @@ export function StageDetail({ workflow, stage }: { workflow: Workflow; stage: St
         </div>
       )}
 
+      {stage.status === 'waiting' && (
+        <dl className="mt-6 grid gap-5 text-sm sm:grid-cols-2">
+          <div>
+            <dt className="text-muted">Starts with</dt>
+            <dd className="mt-1">{input}</dd>
+          </div>
+          <div>
+            <dt className="text-muted">Hands on</dt>
+            <dd className="mt-1">{output}</dd>
+          </div>
+        </dl>
+      )}
+
       {tools.length > 0 && (
         <div className="mt-6">
           <h3 className="text-sm text-muted">{stage.status === 'running' ? 'Tools in use' : 'Tools'}</h3>
@@ -85,7 +98,7 @@ export function StageDetail({ workflow, stage }: { workflow: Workflow; stage: St
         </div>
       )}
 
-      {stage.status === 'waiting' && <p className="mt-6 rounded-lg bg-raised/60 p-4 text-sm text-muted">This stage starts when the stages before it are done.</p>}
+      {stage.status === 'waiting' && <p className="mt-6 rounded-lg bg-raised/60 p-4 text-sm text-muted">{workflow.finishedAt ? 'This stage did not run.' : 'This stage starts when the stages before it are done.'}</p>}
 
       {stage.runs.length > 0 && (
         <details className="group mt-5 rounded-lg border border-line">

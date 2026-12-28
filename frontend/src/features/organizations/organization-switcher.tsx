@@ -18,7 +18,7 @@ import { showApiErrors } from '@/utils/form-errors'
 const itemStyles = 'flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-sm outline-none data-highlighted:bg-raised'
 
 export function OrganizationSwitcher() {
-  const { data = [], current } = useOrganizations()
+  const { data = [], current, isSuccess } = useOrganizations()
   const select = useWorkspace((state) => state.select)
   const [isCreating, setIsCreating] = useState(false)
 
@@ -26,18 +26,18 @@ export function OrganizationSwitcher() {
     <>
       <DropdownMenu.Root>
         <DropdownMenu.Trigger
-          disabled={!current}
+          disabled={!isSuccess}
           className="flex h-9 w-full items-center justify-between gap-2 rounded-lg border border-line bg-surface lit px-3 text-left text-sm transition-colors hover:bg-raised"
         >
           <span className="truncate">
             <span className="sr-only">Organization: </span>
-            {current?.name ?? 'Loading'}
+            {current?.name ?? (isSuccess ? 'No organization' : 'Loading')}
           </span>
           <ChevronsUpDown className="size-4 shrink-0 text-muted" aria-hidden />
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content
-            align="start"
+            align="end"
             sideOffset={6}
             className="z-30 max-h-80 w-(--radix-dropdown-menu-trigger-width) min-w-56 overflow-y-auto rounded-lg border border-line bg-surface p-1 shadow-xl shadow-black/40"
           >
