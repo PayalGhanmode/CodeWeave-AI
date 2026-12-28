@@ -179,6 +179,25 @@ def test_an_older_answer_is_used_when_github_fails(
     assert client.get(f"{url}{connected['id']}/branches/").data == first
 
 
+def test_an_empty_repository_fills_up_after_the_first_push(team, client_for, url, hub, connected):
+    client = client_for(team["member"].user)
+    detail = f"{url}{connected['id']}/"
+    branches = "/repos/acme/shop/branches?per_page=100"
+    tree = "/repos/acme/shop/git/trees/main?recursive=1"
+    hub.answers[branches] = (200, [])
+    hub.answers[tree] = hub.answers["/repos/acme/shop/commits?per_page=100"] = (409, {})
+    assert client.get(f"{detail}files/").data == {"files": [], "is_truncated": False}
+    assert client.get(f"{detail}commits/").data == {"results": []}
+    assert client.get(f"{detail}branches/").data == {"results": []}
+
+    hub.answers[branches] = (200, [{"name": "main"}])
+    hub.answers[tree] = (200, {"tree": [{"path": "a.py", "type": "blob"}], "truncated": False})
+    assert client.get(f"{detail}branches/").data == {"results": []}
+    client.post(f"{detail}sync/")
+    assert client.get(f"{detail}branches/").data == {"results": ["main"]}
+    assert client.get(f"{detail}files/").data["files"] == ["a.py"]
+
+
 def test_the_request_limit_is_explained(team, client_for, url, hub):
     hub.answers["/repos/acme/shop"] = (403, {}, {"X-RateLimit-Remaining": "0"})
     response = client_for(team["owner"].user).post(url, {"full_name": "acme/shop"}, "json")

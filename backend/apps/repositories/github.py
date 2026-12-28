@@ -37,6 +37,10 @@ class GitHubUnavailable(APIException):
     default_detail = "GitHub is not responding. Try again in a moment."
 
 
+class EmptyRepository(NotFound):
+    default_detail = "This repository is empty."
+
+
 def _request(target: str, redirects: int = 2) -> Any:
     headers = {
         "Accept": "application/vnd.github+json",
@@ -63,7 +67,7 @@ def _request(target: str, redirects: int = 2) -> Any:
             query = f"?{location.query}" if location.query else ""
             return _request(f"{location.path}{query}", redirects - 1)
     if response.status == 409:
-        raise NotFound("This repository is empty.")
+        raise EmptyRepository
     if response.status in {404, 422, 451}:
         raise NotFound(NOT_FOUND)
     if response.status in {403, 429}:
@@ -89,12 +93,16 @@ def _limit_error(response) -> GitHubUnavailable:
     )
 
 
-def _get(target: str, pick: Callable[[Any], Any], *, is_fresh: bool = False) -> Any:
+def _get(
+    target: str, pick: Callable[[Any], Any], *, is_fresh: bool = False, synced_at: float = 0
+) -> Any:
     """Caches only the picked parts. An older answer is better than none when GitHub fails."""
     key = f"github:{hashlib.sha256(target.encode()).hexdigest()}"
     entry = cache.get(key)
-    if entry and not is_fresh and entry["until"] > time.time():
-        return entry["data"]
+    if entry and not is_fresh:
+        read_at = entry["until"] - FRESH_SECONDS
+        if entry["until"] > time.time() and read_at >= synced_at:
+            return entry["data"]
     try:
         data = pick(_request(target))
     except GitHubUnavailable:
@@ -145,11 +153,21 @@ def search_repositories(text: str) -> list[dict]:
     return _get(f"/search/repositories?{query}", lambda data: _public(data["items"]))
 
 
+def _sync_key(full_name: str) -> str:
+    return f"github-synced:{hashlib.sha256(full_name.lower().encode()).hexdigest()}"
+
+
+def mark_synced(full_name: str) -> None:
+    """Files, commits and the rest are read again the next time someone looks at them."""
+    cache.set(_sync_key(full_name), time.time(), KEEP_SECONDS)
+
+
 def _read(full_name: str, path: str, pick: Callable[[Any], Any]) -> Any:
     """A repository can turn private later. Only a token could still read it, so check then."""
     if settings.GITHUB_TOKEN:
         get_repository(full_name)
-    return _get(f"/repos/{quote(full_name)}/{path}", pick)
+    synced_at = cache.get(_sync_key(full_name), 0)
+    return _get(f"/repos/{quote(full_name)}/{path}", pick, synced_at=synced_at)
 
 
 def list_branches(full_name: str) -> list[str]:
@@ -164,7 +182,10 @@ def list_files(full_name: str, ref: str) -> dict:
             "is_truncated": data["truncated"] or len(files) > MAX_FILES,
         }
 
-    return _read(full_name, f"git/trees/{quote(ref, safe='')}?recursive=1", pick)
+    try:
+        return _read(full_name, f"git/trees/{quote(ref, safe='')}?recursive=1", pick)
+    except EmptyRepository:
+        return {"files": [], "is_truncated": False}
 
 
 def get_file(full_name: str, path: str, ref: str) -> dict:
@@ -201,7 +222,10 @@ def list_commits(full_name: str) -> list[dict]:
             for item in data
         ]
 
-    return _read(full_name, "commits?per_page=100", pick)
+    try:
+        return _read(full_name, "commits?per_page=100", pick)
+    except EmptyRepository:
+        return []
 
 
 def list_pull_requests(full_name: str) -> list[dict]:

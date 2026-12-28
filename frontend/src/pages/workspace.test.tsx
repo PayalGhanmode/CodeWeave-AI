@@ -85,6 +85,13 @@ test('no task can start on a repository that is closed to AI models', async () =
   expect(screen.getByRole('button', { name: 'Add to queue' })).toBeDisabled()
 })
 
+test('an empty repository says what to do next', async () => {
+  workspace({ [`GET ${ORG}/repositories/r1/branches/`]: [200, { results: [] }] })
+  renderAt('/app/repositories/r1')
+  expect(await screen.findByText('This repository is empty')).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Add a file on GitHub' })).toHaveAttribute('href', 'https://github.com/acme/shop/new/main')
+})
+
 test('viewers get no controls that the server would refuse', async () => {
   workspace({ [`GET ${ORG}/workflows/w1/`]: [200, task] }, 'viewer')
   renderAt('/app/workflows/w1')

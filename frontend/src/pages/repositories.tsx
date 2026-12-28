@@ -121,6 +121,7 @@ function RepositoryDetail({ repository }: { repository: Repository }) {
   const sync = useSyncRepository(repository.id)
   const { data: workflows = [] } = useWorkflows()
   const own = workflows.filter(({ repositoryId }) => repositoryId === repository.id)
+  const isEmpty = useBranches(repository.id).data?.length === 0
 
   return (
     <>
@@ -164,9 +165,10 @@ function RepositoryDetail({ repository }: { repository: Repository }) {
           ]}
         />
       </div>
-      {tab === 'overview' && <Overview repository={repository} />}
-      {tab === 'files' && <FileExplorer repository={repository} />}
-      {tab === 'commits' && <Commits repository={repository} />}
+      {isEmpty && tab !== 'tasks' && <EmptyRepository repository={repository} />}
+      {tab === 'overview' && <Overview repository={repository} isEmpty={isEmpty} />}
+      {tab === 'files' && !isEmpty && <FileExplorer repository={repository} />}
+      {tab === 'commits' && !isEmpty && <Commits repository={repository} />}
       {tab === 'tasks' &&
         (own.length > 0 ? (
           <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
@@ -181,32 +183,53 @@ function RepositoryDetail({ repository }: { repository: Repository }) {
   )
 }
 
-function Overview({ repository }: { repository: Repository }) {
+function EmptyRepository({ repository }: { repository: Repository }) {
+  return (
+    <div className="mb-4">
+      <EmptyState icon={FolderGit2} title="This repository is empty" text="Add a first file on GitHub, or push some code. Then press Sync and it appears here.">
+        <ButtonLink>
+          <a href={`${repository.url}/new/${encodeURIComponent(repository.defaultBranch)}`} target="_blank" rel="noreferrer">
+            <Plus aria-hidden />
+            Add a file on GitHub
+          </a>
+        </ButtonLink>
+      </EmptyState>
+    </div>
+  )
+}
+
+function Overview({ repository, isEmpty }: { repository: Repository; isEmpty: boolean }) {
   const now = useNow(60 * 60_000)
   const { canManage } = useAccess()
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0 space-y-4">
-        <CommitChart repositories={[repository]} days={30} now={now} />
+        {!isEmpty && <CommitChart repositories={[repository]} days={30} now={now} />}
         <DataAccess repository={repository} />
         {canManage && <Disconnect repository={repository} />}
       </div>
-      <Panel>
-        <PanelHeader title="Branches" />
-        <QueryView query={useBranches(repository.id)}>
-          {(branches) => (
-            <ul className="max-h-96 space-y-2.5 overflow-y-auto font-mono text-xs">
-              {[...new Set([repository.defaultBranch, ...branches])].map((branch) => (
-                <li key={branch} className="flex items-center justify-between gap-3">
-                  <span className="truncate">{branch}</span>
-                  {branch === repository.defaultBranch && <Badge>Default</Badge>}
-                </li>
-              ))}
-            </ul>
-          )}
-        </QueryView>
-      </Panel>
+      {!isEmpty && <Branches repository={repository} />}
     </div>
+  )
+}
+
+function Branches({ repository }: { repository: Repository }) {
+  return (
+    <Panel>
+      <PanelHeader title="Branches" />
+      <QueryView query={useBranches(repository.id)}>
+        {(branches) => (
+          <ul className="max-h-96 space-y-2.5 overflow-y-auto font-mono text-xs">
+            {[...new Set([repository.defaultBranch, ...branches])].map((branch) => (
+              <li key={branch} className="flex items-center justify-between gap-3">
+                <span className="truncate">{branch}</span>
+                {branch === repository.defaultBranch && <Badge>Default</Badge>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </QueryView>
+    </Panel>
   )
 }
 

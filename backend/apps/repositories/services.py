@@ -94,6 +94,7 @@ def sync(*, user, organization_id: UUID, repository_id: UUID) -> Repository:
     for name in SYNCED_FIELDS:
         setattr(repository, name, data[name])
     repository.synced_at = timezone.now()
+    github.mark_synced(repository.full_name)
     repository.save(update_fields=[*SYNCED_FIELDS, "synced_at", "updated_at"])
     repository.refresh_from_db()
     return repository
