@@ -10,6 +10,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { inputStyles } from '@/components/ui/field'
 import { PageHeading, Panel, PanelHeader } from '@/components/ui/panel'
 import { EmptyState, QueryView, Skeleton } from '@/components/ui/states'
+import { CodeSearch } from '@/features/repositories/code-search'
 import { CommitChart } from '@/features/repositories/commit-chart'
 import { Avatar, CommitList, FileExplorer, RepositoryFacts } from '@/features/repositories/repository-parts'
 import { WorkflowRow } from '@/features/workflows/workflow-row'
@@ -118,7 +119,7 @@ export function RepositoryDetailPage() {
 function RepositoryDetail({ repository }: { repository: Repository }) {
   const now = useNow()
   const { canWork } = useAccess()
-  const [tab, setTab] = useState<'overview' | 'files' | 'commits' | 'tasks'>('overview')
+  const [tab, setTab] = useState<'overview' | 'search' | 'files' | 'commits' | 'tasks'>('overview')
   const sync = useSyncRepository(repository.id)
   const { data: workflows = [] } = useWorkflows()
   const own = workflows.filter(({ repositoryId }) => repositoryId === repository.id)
@@ -160,6 +161,7 @@ function RepositoryDetail({ repository }: { repository: Repository }) {
           onChange={setTab}
           options={[
             { value: 'overview', label: 'Overview' },
+            { value: 'search', label: 'Search code' },
             { value: 'files', label: 'Files' },
             { value: 'commits', label: 'Commits' },
             { value: 'tasks', label: `Tasks (${own.length})` },
@@ -168,6 +170,7 @@ function RepositoryDetail({ repository }: { repository: Repository }) {
       </div>
       {isEmpty && tab !== 'tasks' && <EmptyRepository repository={repository} />}
       {tab === 'overview' && <Overview repository={repository} isEmpty={isEmpty} />}
+      {tab === 'search' && !isEmpty && <CodeSearch repository={repository} />}
       {tab === 'files' && !isEmpty && <FileExplorer repository={repository} />}
       {tab === 'commits' && !isEmpty && <Commits repository={repository} />}
       {tab === 'tasks' &&

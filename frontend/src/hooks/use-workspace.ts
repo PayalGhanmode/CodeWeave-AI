@@ -9,13 +9,16 @@ const LIVE = { refetchInterval: 15_000 }
 /** GitHub data changes slowly, and every request counts against a limit. */
 const GITHUB = { staleTime: 5 * 60_000, retry: false }
 
-function useWorkspaceQuery<T>(name: string, load: (organizationId: string) => Promise<T>, options: { refetchInterval?: number; retry?: boolean; enabled?: boolean } = {}) {
+function useWorkspaceQuery<T>(name: string, load: (organizationId: string) => Promise<T>, options: { refetchInterval?: number | ((query: { state: { data: T | undefined } }) => number | false); retry?: boolean; enabled?: boolean } = {}) {
   const { current } = useOrganizations()
   const id = current?.id
   return useQuery({ ...options, queryKey: ['workspace', id, name], queryFn: () => load(id ?? ''), enabled: id !== undefined && options.enabled !== false })
 }
 
-export const useRepositories = () => useWorkspaceQuery('repositories', workspace.listRepositories)
+export const isReading = ({ index }: Repository) => index.status === 'queued' || index.status === 'running'
+
+/** Asks often while code is being read, so that the result appears by itself. */
+export const useRepositories = () => useWorkspaceQuery('repositories', workspace.listRepositories, { refetchInterval: ({ state }) => (state.data?.some(isReading) ? 2_000 : false) })
 export const useWorkflows = () => useWorkspaceQuery('workflows', workspace.listWorkflows, LIVE)
 export const useWorkflow = (id: string) => useWorkspaceQuery(`workflow ${id}`, (organizationId) => workspace.getWorkflow(organizationId, id), { ...LIVE, retry: false })
 export const useActivity = () => useWorkspaceQuery('activity', workspace.listActivity, LIVE)
@@ -43,6 +46,9 @@ function useRepositoryQuery<T>(repositoryId: string, name: string, load: (organi
 export const useBranches = (id: string) => useRepositoryQuery(id, 'branches', workspace.listBranches)
 export const useFiles = (id: string) => useRepositoryQuery(id, 'files', workspace.listFiles)
 export const useFile = (id: string, path: string | undefined) => useRepositoryQuery(id, `file ${path}`, (organizationId) => workspace.getFile(organizationId, id, path ?? ''), path !== undefined)
+/** The commit is part of the name, so that new code is searched again. */
+export const useCodeSearch = ({ id, index }: Repository, text: string) =>
+  useRepositoryQuery(id, `code ${index.sha} ${text}`, (organizationId) => workspace.searchCode(organizationId, id, text), text !== '')
 
 function combine<T>(repositories: Repository[], results: UseQueryResult<T[]>[]) {
   const failed = results.findIndex(({ error }) => error)

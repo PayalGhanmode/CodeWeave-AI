@@ -131,6 +131,26 @@ export interface Repository extends GitHubRepository {
   openIssues: number
   syncedAt: number
   allowsExternalModels: boolean
+  index: CodeIndex
+}
+
+/** The stored copy of the code that can be searched. */
+export interface CodeIndex {
+  status: 'none' | 'queued' | 'running' | 'ready' | 'failed'
+  error: string
+  /** Null until the code was read for the first time. */
+  readAt: number | null
+  sha: string
+  files: number
+  isPartial: boolean
+}
+
+export interface CodeMatch {
+  id: number
+  path: string
+  symbol: string
+  content: string
+  startLine: number
 }
 
 export interface Commit {

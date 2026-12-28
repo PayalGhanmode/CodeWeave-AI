@@ -5,6 +5,8 @@ import type {
   Activity,
   AgentConfig,
   AppNotification,
+  CodeIndex,
+  CodeMatch,
   Commit,
   Decision,
   GitHubRepository,
@@ -36,6 +38,11 @@ interface RepositoryBody extends GitHubRepositoryBody {
   open_issues: number
   synced_at: string
   allows_external_models: boolean
+  index_status: CodeIndex['status']
+  index_error: string
+  indexed_at: string | null
+  indexed_sha: string
+  index_stats: { files?: number; is_partial?: boolean }
 }
 
 const toGitHubRepository = (body: GitHubRepositoryBody): GitHubRepository => ({
@@ -54,6 +61,14 @@ const toRepository = (body: RepositoryBody): Repository => ({
   openIssues: body.open_issues,
   syncedAt: Date.parse(body.synced_at),
   allowsExternalModels: body.allows_external_models,
+  index: {
+    status: body.index_status,
+    error: body.index_error,
+    readAt: body.indexed_at ? Date.parse(body.indexed_at) : null,
+    sha: body.indexed_sha,
+    files: body.index_stats.files ?? 0,
+    isPartial: body.index_stats.is_partial ?? false,
+  },
 })
 
 export const listRepositories = async (organizationId: string) => (await listAll<RepositoryBody>(path(organizationId, 'repositories/'))).map(toRepository)
@@ -69,6 +84,18 @@ export async function connectRepository(organizationId: string, input: { name: s
 }
 
 export const syncRepository = (organizationId: string, id: string) => api<RepositoryBody>(path(organizationId, `repositories/${id}/sync/`), { method: 'POST' })
+export const readCode = (organizationId: string, id: string) => api<RepositoryBody>(path(organizationId, `repositories/${id}/index/`), { method: 'POST' })
+
+export async function searchCode(organizationId: string, id: string, text: string) {
+  type Match = Omit<CodeMatch, 'startLine'> & { start_line: number; end_line: number }
+  const body = await api<{ terms: string[]; commit_sha: string; results: Match[] }>(path(organizationId, `repositories/${id}/search/`), { method: 'POST', body: { query: text } })
+  return {
+    terms: body.terms,
+    sha: body.commit_sha,
+    matches: body.results.map(({ id: matchId, path: file, symbol, content, start_line }): CodeMatch => ({ id: matchId, path: file, symbol, content, startLine: start_line })),
+  }
+}
+
 export const disconnectRepository = (organizationId: string, id: string) => api<undefined>(path(organizationId, `repositories/${id}/`), { method: 'DELETE' })
 export const setExternalModels = (organizationId: string, input: { id: string; isAllowed: boolean }) =>
   api<RepositoryBody>(path(organizationId, `repositories/${input.id}/`), { method: 'PATCH', body: { allows_external_models: input.isAllowed } })

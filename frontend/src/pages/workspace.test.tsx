@@ -7,7 +7,7 @@ import { emptyStages } from '@/utils/workflow'
 
 const ORG = '/organizations/o1'
 const github = { full_name: 'acme/shop', description: 'Online shop', avatar_url: '', html_url: 'https://github.com/acme/shop', language: 'Python', stars: 3, pushed_at: null }
-const repository = { ...github, id: 'r1', default_branch: 'main', open_issues: 2, synced_at: '2026-01-01T00:00:00Z', allows_external_models: true }
+const repository = { ...github, id: 'r1', default_branch: 'main', open_issues: 2, synced_at: '2026-01-01T00:00:00Z', allows_external_models: true, index_status: 'ready', index_error: '', indexed_at: '2026-01-01T00:00:00Z', indexed_sha: 'abc1234def', index_stats: { files: 12, is_partial: false } }
 const task = {
   id: 'w1',
   number: 7,
@@ -102,6 +102,26 @@ test('an empty repository says what to do next', async () => {
   renderAt('/app/repositories/r1')
   expect(await screen.findByText('This repository is empty')).toBeVisible()
   expect(screen.getByRole('link', { name: 'Add a file on GitHub' })).toHaveAttribute('href', 'https://github.com/acme/shop/new/main')
+})
+
+test('code is searched and each result points to its exact lines', async () => {
+  const match = { id: 1, path: 'shop/cart.py', language: 'python', symbol: 'cart_total', start_line: 4, end_line: 5, content: 'def cart_total(items):\n    return 0' }
+  const calls = workspace({ [`POST ${ORG}/repositories/r1/search/`]: [200, { terms: ['cart', 'total'], commit_sha: 'abc1234def', results: [match] }] })
+  renderAt('/app/repositories/r1')
+  await userEvent.click(await screen.findByRole('button', { name: 'Search code' }))
+  await userEvent.type(screen.getByLabelText('Search the code'), 'cart total{Enter}')
+  expect(await screen.findByRole('link', { name: 'Open shop/cart.py on GitHub' })).toHaveAttribute('href', 'https://github.com/acme/shop/blob/abc1234def/shop/cart.py#L4-L5')
+  expect(screen.getByText('cart', { selector: 'mark' })).toBeVisible()
+  expect(calls.find(({ method }) => method === 'POST')?.body).toEqual({ query: 'cart total' })
+})
+
+test('code that was never read can be read with one click', async () => {
+  const unread = { ...repository, index_status: 'none', indexed_at: null, indexed_sha: '', index_stats: {} }
+  const calls = workspace({ [`GET ${ORG}/repositories/`]: [200, page([unread])], [`POST ${ORG}/repositories/r1/index/`]: [202, unread] })
+  renderAt('/app/repositories/r1')
+  await userEvent.click(await screen.findByRole('button', { name: 'Search code' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Read the code' }))
+  await waitFor(() => expect(calls.some(({ method }) => method === 'POST')).toBe(true))
 })
 
 test('viewers get no controls that the server would refuse', async () => {
