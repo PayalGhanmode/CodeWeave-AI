@@ -19,6 +19,7 @@ dependencies = [
     "tree-sitter-typescript==0.23.2",
     "pydantic==2.14.4",
     "pypdf==7.4.2",
+    "packaging==26.4",
 ]
 
 [dependency-groups]
