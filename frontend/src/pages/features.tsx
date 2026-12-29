@@ -20,7 +20,7 @@ export function FeaturesPage() {
       <header className="py-16 md:py-24">
         <h1 className="max-w-3xl text-4xl font-semibold tracking-tight md:text-6xl">One job per agent. One decision for you.</h1>
         <p className="mt-5 max-w-2xl text-lg text-muted">
-          CodeWeave splits software work the way a good team does, and keeps the final say with a person. This is the design we are building; workspaces are ready today, and the agents come next.
+          CodeWeave splits software work the way a good team does, and keeps the final say with a person. This is the design we are building; the agents plan and write changes today, and testing, review and pull requests come next.
         </p>
       </header>
       <section className="border-t border-line py-16">

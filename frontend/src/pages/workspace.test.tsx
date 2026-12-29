@@ -124,6 +124,27 @@ test('code that was never read can be read with one click', async () => {
   await waitFor(() => expect(calls.some(({ method }) => method === 'POST')).toBe(true))
 })
 
+test('a proposed change says that it is untested, and shows the code', async () => {
+  const stages = emptyStages().map((stage, index) => ({ ...stage, status: index < 4 ? 'completed' : 'waiting' }))
+  const changes = [{ path: 'math.py', language: 'python', summary: 'Refuses zero.', before: '', after: 'x = 1' }]
+  workspace({ [`GET ${ORG}/workflows/w1/`]: [200, { ...task, status: 'drafted', finished_at: '2026-01-01T00:05:00Z', stages, events: [], changes }] })
+  const router = renderAt('/app/workflows/w1')
+  expect(await screen.findByText(/nobody has tested it yet/)).toBeVisible()
+  await userEvent.click(screen.getByRole('link', { name: 'Read the change' }))
+  await waitFor(() => expect(router.state.location.pathname).toBe('/app/workflows/w1/changes'))
+  expect((await screen.findAllByText('math.py')).length).toBeGreaterThan(0)
+})
+
+test('a failed task explains why and can be tried again', async () => {
+  const stages = emptyStages().map((stage, index) => ({ ...stage, status: index === 0 ? 'failed' : 'waiting' }))
+  const events = [{ id: 1, at: 0, stage: 'requirements', tone: 'error', text: 'The free limit is used up.' }]
+  const calls = workspace({ [`GET ${ORG}/workflows/w1/`]: [200, { ...task, status: 'failed', stages, events }], [`POST ${ORG}/workflows/w1/start/`]: [202, task] })
+  renderAt('/app/workflows/w1')
+  expect((await screen.findAllByText('The free limit is used up.')).length).toBeGreaterThan(0)
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  await waitFor(() => expect(calls.some(({ method }) => method === 'POST')).toBe(true))
+})
+
 test('viewers get no controls that the server would refuse', async () => {
   workspace({ [`GET ${ORG}/workflows/w1/`]: [200, task] }, 'viewer')
   renderAt('/app/workflows/w1')

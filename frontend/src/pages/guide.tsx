@@ -17,14 +17,15 @@ const STATUS: [feature: string, isReady: boolean][] = [
   ['Connecting public GitHub repositories, with files, commits, branches and pull requests', true],
   ['Creating, following and cancelling tasks', true],
   ['Notifications, activity and settings', true],
-  ['Agents that write, test and review the change', false],
+  ['Agents that specify, explore, plan and write the change', true],
+  ['Agents that test and review the change', false],
   ['Approving a change and opening the pull request', false],
   ['Private repositories', false],
 ]
 
 const QUESTIONS = [
-  ['Why does my task stay in the queue?', 'The AI agents are not connected yet. Your task is saved, and it will be ready for them when they arrive. You can cancel it at any time.'],
-  ['Can CodeWeave change my code?', 'Not today: it only reads public repositories. Once agents are connected, they will prepare a change and wait. Only your approval creates a pull request.'],
+  ['Why does my task stay in the queue?', 'Agents work on one task at a time, so it may wait for another one. If nothing else is running, open the task and press Start now.'],
+  ['Can CodeWeave change my code?', 'Not on GitHub: agents write a proposed change that you can read here, and nobody has tested it yet. Later, only your approval will create a pull request.'],
   ['What makes a good task?', 'Say what should happen, how you would check it, and what must not be touched. One clear change per task works better than a long list.'],
   ['Who can do what?', 'Viewers can look around. Members can create and cancel tasks. Admins also connect repositories, manage members and change settings. Owners can do everything.'],
   ['Why does GitHub sometimes refuse a request?', 'GitHub allows 60 requests an hour without a key. The message tells you when to try again. Whoever runs the server can add a GITHUB_TOKEN to raise the limit.'],

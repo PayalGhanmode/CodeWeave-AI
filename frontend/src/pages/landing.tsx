@@ -43,7 +43,7 @@ export function LandingPage() {
           </div>
           <div id="product" className="mt-14 scroll-mt-20 md:mt-20">
             <StageExplorer />
-            <p className="mt-4 text-center text-sm text-muted">CodeWeave AI is in development. You can connect repositories and queue tasks today; the agents come next.</p>
+            <p className="mt-4 text-center text-sm text-muted">CodeWeave AI is in development. Today the agents plan and write a change for you to read; testing and pull requests come next.</p>
           </div>
         </div>
       </section>

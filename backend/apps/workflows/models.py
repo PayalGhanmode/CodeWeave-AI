@@ -10,6 +10,8 @@ class WorkflowStatus(models.TextChoices):
     QUEUED = "queued"
     RUNNING = "running"
     AWAITING_APPROVAL = "awaiting_approval"
+    # A change was written, but nothing has tested it yet.
+    DRAFTED = "drafted"
     COMPLETED = "completed"
     FAILED = "failed"
     REJECTED = "rejected"
@@ -37,6 +39,10 @@ class Workflow(BaseModel):
     target_branch = models.CharField(max_length=255)
     status = models.CharField(max_length=20, choices=WorkflowStatus, default=WorkflowStatus.QUEUED)
     finished_at = models.DateTimeField(null=True)
+    # Written by the engine, in the form the screens read. Empty until agents start.
+    stages = models.JSONField(default=list)
+    events = models.JSONField(default=list)
+    changes = models.JSONField(default=list)
 
     class Meta:
         constraints = [

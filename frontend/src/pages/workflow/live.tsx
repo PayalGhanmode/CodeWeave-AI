@@ -1,5 +1,5 @@
-import { ArrowRight, BookOpen, Hourglass, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowRight, CircleX, FileDiff, Hourglass, type LucideIcon } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Button, ButtonLink } from '@/components/ui/button'
 import { IconTile, toneStyle } from '@/components/ui/icon-tile'
@@ -8,9 +8,11 @@ import { ActivityFeed } from '@/features/workflows/activity-feed'
 import { StageDetail } from '@/features/workflows/stage-detail'
 import { StageTimeline } from '@/features/workflows/stage-timeline'
 import { Weave } from '@/features/workflows/weave'
+import { useAccess, useAction } from '@/hooks/use-workspace'
 import { useCurrentWorkflow } from '@/pages/workflow/layout'
+import { startWorkflow } from '@/services/workspace'
 import type { StageKey, Workflow } from '@/types/workspace'
-import { TONES } from '@/utils/tones'
+import { TONES, type Tone } from '@/utils/tones'
 import { focusStage, getStage, hasStarted } from '@/utils/workflow'
 
 export function LiveWorkspacePage() {
@@ -23,7 +25,9 @@ export function LiveWorkspacePage() {
   if (!hasStarted(workflow)) return <Preview workflow={workflow} selected={selected} onSelect={setPicked} />
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[19rem_minmax(0,1fr)] xl:grid-cols-[19rem_minmax(0,1fr)_19rem]">
+    <div className="space-y-4">
+      <Outcome workflow={workflow} />
+      <div className="grid items-start gap-4 lg:grid-cols-[19rem_minmax(0,1fr)] xl:grid-cols-[19rem_minmax(0,1fr)_19rem]">
       <Panel>
         <PanelHeader title="Stages">
           {picked && isRunning && (
@@ -48,7 +52,51 @@ export function LiveWorkspacePage() {
           <ActivityFeed events={workflow.events} />
         </div>
       </Panel>
+      </div>
     </div>
+  )
+}
+
+function Banner({ icon, tone, title, text, children }: { icon: LucideIcon; tone: Tone; title: string; text: string; children: ReactNode }) {
+  return (
+    <div style={toneStyle(tone)} className="tint flex flex-wrap items-center gap-x-5 gap-y-4 rounded-2xl p-5 md:p-6">
+      <IconTile icon={icon} tone={tone} size="lg" />
+      <div className="min-w-0 basis-80 grow">
+        <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+        <p className="mt-1 max-w-prose text-sm text-muted">{text}</p>
+      </div>
+      {children}
+    </div>
+  )
+}
+
+function StartButton({ workflow, label }: { workflow: Workflow; label: string }) {
+  const { canWork } = useAccess()
+  const start = useAction(startWorkflow)
+  if (!canWork) return null
+  return (
+    <Button isLoading={start.isPending} onClick={() => start.mutate(workflow.id)}>
+      {label}
+    </Button>
+  )
+}
+
+/** What the finished run means, and the one thing to do next. */
+function Outcome({ workflow }: { workflow: Workflow }) {
+  if (workflow.status === 'failed') {
+    return (
+      <Banner icon={CircleX} tone={TONES.coral} title="The agents could not finish" text={workflow.events.at(-1)?.text ?? 'Something went wrong.'}>
+        <StartButton workflow={workflow} label="Try again" />
+      </Banner>
+    )
+  }
+  if (workflow.status !== 'drafted') return null
+  return (
+    <Banner icon={FileDiff} tone={TONES.violet} title="A change is ready to read" text="AI wrote it and nobody has tested it yet, so read it with care. Nothing was sent to GitHub. Testing, review and pull requests come next.">
+      <ButtonLink>
+        <Link to="changes">Read the change</Link>
+      </ButtonLink>
+    </Banner>
   )
 }
 
@@ -57,27 +105,9 @@ function Preview({ workflow, selected, onSelect }: { workflow: Workflow; selecte
   return (
     <div className="space-y-4">
       {workflow.status === 'queued' && (
-        <div style={toneStyle(TONES.gold)} className="tint flex flex-wrap items-center gap-x-5 gap-y-4 rounded-2xl p-5 md:p-6">
-          <IconTile icon={Hourglass} tone={TONES.gold} size="lg" />
-          <div className="min-w-0 basis-80 grow">
-            <h2 className="text-lg font-semibold tracking-tight">Waiting in the queue</h2>
-            <p className="mt-1 max-w-prose text-sm text-muted">Your task is saved. The AI agents are not connected yet, so nothing is needed from you now.</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <ButtonLink variant="outline">
-              <Link to="/app/guide">
-                <BookOpen aria-hidden />
-                Read the guide
-              </Link>
-            </ButtonLink>
-            <ButtonLink>
-              <Link to="/app/tasks/new">
-                <Plus aria-hidden />
-                Add another task
-              </Link>
-            </ButtonLink>
-          </div>
-        </div>
+        <Banner icon={Hourglass} tone={TONES.gold} title="Waiting in the queue" text="New tasks start by themselves within a few seconds. If this one does not, start it here.">
+          <StartButton workflow={workflow} label="Start now" />
+        </Banner>
       )}
       <Panel className="rounded-2xl px-1 pt-6 pb-10 sm:px-4">
         <div className="mb-6 px-4 sm:px-2">

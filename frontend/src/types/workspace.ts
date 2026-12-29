@@ -11,7 +11,7 @@ export type StageKey =
   | 'pull_request'
 
 export type StageStatus = 'waiting' | 'running' | 'completed' | 'failed' | 'cancelled'
-export type WorkflowStatus = 'queued' | 'running' | 'awaiting_approval' | 'completed' | 'failed' | 'rejected' | 'cancelled'
+export type WorkflowStatus = 'queued' | 'running' | 'awaiting_approval' | 'drafted' | 'completed' | 'failed' | 'rejected' | 'cancelled'
 export type Severity = 'critical' | 'major' | 'minor'
 export type Risk = 'low' | 'medium' | 'high'
 export type Decision = 'approve' | 'reject' | 'request_changes'

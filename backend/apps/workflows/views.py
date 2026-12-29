@@ -37,10 +37,22 @@ class WorkflowListView(ListAPIView):
 
 
 class WorkflowDetailView(APIView):
-    @extend_schema(responses=serializers.WorkflowSerializer)
+    @extend_schema(responses=serializers.WorkflowDetailSerializer)
     def get(self, request, organization_id, workflow_id):
         workflow = services.get_workflow(request.user, organization_id, workflow_id)
-        return Response(serializers.WorkflowSerializer(workflow).data)
+        return Response(serializers.WorkflowDetailSerializer(workflow).data)
+
+
+class WorkflowStartView(APIView):
+    throttle_scope = "create_workflow"
+
+    @extend_schema(request=None, responses={202: serializers.WorkflowSerializer})
+    def post(self, request, organization_id, workflow_id):
+        workflow = services.start(
+            user=request.user, organization_id=organization_id, workflow_id=workflow_id
+        )
+        data = serializers.WorkflowSerializer(workflow).data
+        return Response(data, status=status.HTTP_202_ACCEPTED)
 
 
 class WorkflowCancelView(APIView):

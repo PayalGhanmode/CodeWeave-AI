@@ -13,7 +13,7 @@ from apps.organizations.services import get_membership
 
 def _models_body(instance) -> dict:
     data = serializers.ModelSettingsSerializer(instance).data
-    return {**data, "has_api_key": settings.HAS_GEMINI_KEY}
+    return {**data, "has_api_key": bool(settings.GEMINI_API_KEY)}
 
 
 def _agent_body(agent) -> dict:

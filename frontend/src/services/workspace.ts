@@ -155,10 +155,12 @@ interface WorkflowBody {
   created_by: string
   created_at: string
   finished_at: string | null
-  /** Filled in by the agent engine once it runs the task. */
+  /** Empty until agents work on the task. */
   round?: number
   stages?: Workflow['stages']
   events?: Workflow['events']
+  /** Only sent for a single task. */
+  changes?: WorkflowResults['changes']
   results?: WorkflowResults
   comments?: Workflow['comments']
 }
@@ -176,9 +178,9 @@ const toWorkflow = (body: WorkflowBody): Workflow => ({
   createdAt: Date.parse(body.created_at),
   finishedAt: body.finished_at ? Date.parse(body.finished_at) : null,
   round: body.round ?? 1,
-  stages: body.stages ?? emptyStages(),
+  stages: body.stages?.length ? body.stages : emptyStages(),
   events: body.events ?? [],
-  results: body.results ?? { score: 0, coverage: 0, changes: [], findings: [], tests: [] },
+  results: body.results ?? { score: 0, coverage: 0, changes: body.changes ?? [], findings: [], tests: [] },
   comments: body.comments ?? [],
 })
 
@@ -189,6 +191,7 @@ export async function createWorkflow(organizationId: string, input: { title: str
   const body = { title: input.title, description: input.description, repository_id: input.repositoryId, target_branch: input.branch }
   return toWorkflow(await api<WorkflowBody>(path(organizationId, 'workflows/'), { method: 'POST', body }))
 }
+export const startWorkflow = (organizationId: string, id: string) => api<WorkflowBody>(path(organizationId, `workflows/${id}/start/`), { method: 'POST' })
 export const cancelWorkflow = (organizationId: string, id: string) => api<WorkflowBody>(path(organizationId, `workflows/${id}/cancel/`), { method: 'POST' })
 
 /**

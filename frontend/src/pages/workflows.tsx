@@ -12,7 +12,7 @@ import type { WorkflowStatus } from '@/types/workspace'
 import { cn } from '@/utils/cn'
 import { TONES } from '@/utils/tones'
 
-const FILTERS: (WorkflowStatus | 'all')[] = ['all', 'queued', 'running', 'awaiting_approval', 'completed', 'failed', 'cancelled']
+const FILTERS: (WorkflowStatus | 'all')[] = ['all', 'queued', 'running', 'drafted', 'awaiting_approval', 'completed', 'failed', 'cancelled']
 
 export function WorkflowsPage() {
   const [params, setParams] = useSearchParams()

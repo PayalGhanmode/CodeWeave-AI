@@ -156,7 +156,7 @@ CORS_ALLOW_CREDENTIALS = True
 
 # Optional. Raises GitHub's limit from 60 to 5000 requests an hour.
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
-HAS_GEMINI_KEY = bool(os.environ.get("GEMINI_API_KEY"))
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 
 EMAIL_HOST = os.environ.get("EMAIL_URL_HOST", "")
 EMAIL_PORT = int(os.environ.get("EMAIL_URL_PORT") or "587")

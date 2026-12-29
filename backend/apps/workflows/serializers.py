@@ -22,7 +22,16 @@ class WorkflowSerializer(serializers.ModelSerializer):
             "created_by",
             "created_at",
             "finished_at",
+            "stages",
+            "events",
         ]
+
+
+class WorkflowDetailSerializer(WorkflowSerializer):
+    """Adds the changed files, which are too large for lists."""
+
+    class Meta(WorkflowSerializer.Meta):
+        fields = [*WorkflowSerializer.Meta.fields, "changes"]
 
 
 class CreateWorkflowSerializer(serializers.Serializer):

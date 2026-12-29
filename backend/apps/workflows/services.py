@@ -12,6 +12,7 @@ from apps.organizations.services import get_membership, require_role
 from apps.repositories import github
 from apps.repositories.models import Repository
 from apps.workflows.models import ACTIVE_STATUSES, Workflow, WorkflowStatus
+from apps.workflows.tasks import run_workflow
 from core.exceptions import Conflict
 
 
@@ -36,7 +37,7 @@ def create(
     description: str,
     target_branch: str,
 ) -> Workflow:
-    """Saves the task in the queue. The agent engine will pick it up from there."""
+    """Saves the task in the queue, where the agents pick it up."""
     actor = require_role(user, organization_id, Role.MEMBER)
     repositories = Repository.objects.filter(organization_id=organization_id, pk=repository_id)
     repository = repositories.first()
@@ -64,6 +65,32 @@ def create(
             target_branch=target_branch,
         )
         _announce("created", "New task", actor, workflow)
+        _queue(workflow)
+    return workflow
+
+
+def _queue(workflow: Workflow) -> None:
+    # Robust: the task stays in the queue when the broker is down, and can be started later.
+    transaction.on_commit(lambda: run_workflow.delay(str(workflow.pk)), robust=True)
+
+
+@transaction.atomic
+def start(*, user, organization_id: UUID, workflow_id: UUID) -> Workflow:
+    """Starts a task that still waits, or tries a failed one again."""
+    require_role(user, organization_id, Role.MEMBER)
+    Workflow.objects.select_for_update().filter(
+        organization_id=organization_id, pk=workflow_id
+    ).first()
+    workflow = get_workflow(user, organization_id, workflow_id)
+    if workflow.status not in {WorkflowStatus.QUEUED, WorkflowStatus.FAILED}:
+        raise Conflict("Only a waiting or failed task can be started.")
+    if not workflow.repository.allows_external_models:
+        raise Conflict("An admin has to allow AI models to read this repository first.")
+    workflow.status = WorkflowStatus.QUEUED
+    workflow.finished_at = None
+    workflow.stages, workflow.events, workflow.changes = [], [], []
+    workflow.save()
+    _queue(workflow)
     return workflow
 
 
@@ -79,7 +106,10 @@ def cancel(*, user, organization_id: UUID, workflow_id: UUID) -> Workflow:
         raise Conflict("This task has already ended.")
     workflow.status = WorkflowStatus.CANCELLED
     workflow.finished_at = timezone.now()
-    workflow.save(update_fields=["status", "finished_at", "updated_at"])
+    for stage in workflow.stages:
+        if stage["status"] == "running":
+            stage["status"] = "cancelled"
+    workflow.save(update_fields=["status", "finished_at", "stages", "updated_at"])
     _announce("cancelled", "Task cancelled", actor, workflow)
     return workflow
 

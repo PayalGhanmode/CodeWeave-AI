@@ -2,10 +2,12 @@ import { useMutation, useQueries, useQuery, useQueryClient, type UseQueryResult 
 import { toast } from 'sonner'
 import { useOrganizations } from '@/hooks/use-organizations'
 import * as workspace from '@/services/workspace'
-import type { Repository } from '@/types/workspace'
+import type { Repository, Workflow } from '@/types/workspace'
 
 /** How often open screens ask for changes made by other people. */
 const LIVE = { refetchInterval: 15_000 }
+/** Follows agents closely while they work. */
+const followAgents = ({ state }: { state: { data: Workflow | undefined } }) => (state.data?.status === 'running' ? 2_000 : 5_000)
 /** GitHub data changes slowly, and every request counts against a limit. */
 const GITHUB = { staleTime: 5 * 60_000, retry: false }
 
@@ -20,7 +22,7 @@ export const isReading = ({ index }: Repository) => index.status === 'queued' ||
 /** Asks often while code is being read, so that the result appears by itself. */
 export const useRepositories = () => useWorkspaceQuery('repositories', workspace.listRepositories, { refetchInterval: ({ state }) => (state.data?.some(isReading) ? 2_000 : false) })
 export const useWorkflows = () => useWorkspaceQuery('workflows', workspace.listWorkflows, LIVE)
-export const useWorkflow = (id: string) => useWorkspaceQuery(`workflow ${id}`, (organizationId) => workspace.getWorkflow(organizationId, id), { ...LIVE, retry: false })
+export const useWorkflow = (id: string) => useWorkspaceQuery(`workflow ${id}`, (organizationId) => workspace.getWorkflow(organizationId, id), { refetchInterval: followAgents, retry: false })
 export const useActivity = () => useWorkspaceQuery('activity', workspace.listActivity, LIVE)
 export const useMcpServers = () => useWorkspaceQuery('servers', workspace.listMcpServers)
 export const useAgents = () => useWorkspaceQuery('agents', workspace.listAgents)

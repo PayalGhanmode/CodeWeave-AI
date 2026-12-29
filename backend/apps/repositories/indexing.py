@@ -61,6 +61,19 @@ def index(repository: Repository) -> None:
             raise IndexingFailed("GitHub sent an incomplete copy. Try again.") from error
 
 
+def read_files(repository: Repository, paths: set[str]) -> dict[str, str]:
+    """The full text of some files, at the commit that was read last."""
+    with TemporaryFile() as archive:
+        github.download_archive(repository.full_name, repository.indexed_sha, archive)
+        archive.seek(0)
+        found = {
+            path: files.decode(data)
+            for path, data, reason in _read_archive(archive)
+            if path in paths and not reason
+        }
+    return {path: text for path, text in found.items() if text is not None}
+
+
 def _store(repository: Repository, archive: IO[bytes]) -> tuple[Counter, bool]:
     known = {
         path: (pk, content_hash)
