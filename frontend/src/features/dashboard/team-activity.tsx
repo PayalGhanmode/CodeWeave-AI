@@ -21,6 +21,7 @@ const PHRASES: Record<string, (name: string) => string> = {
   'workflow.approved': (name) => `approved “${name}”`,
   'workflow.rejected': (name) => `rejected “${name}”`,
   'workflow.changes_requested': (name) => `asked for changes to “${name}”`,
+  'workflow.deleted': (name) => `deleted “${name}”`,
   'workflow.cancelled': (name) => `cancelled “${name}”`,
   'settings.models_changed': () => 'changed the model settings',
   'settings.agent_changed': (name) => `changed the ${STAGES[name as StageKey]?.agent ?? name} agent`,
@@ -38,6 +39,7 @@ function describe({ action, actor, name }: Activity) {
 }
 
 function linkFor({ action, targetId }: Activity) {
+  if (action === 'workflow.deleted') return '/app/workflows'
   if (action.startsWith('workflow.')) return `/app/workflows/${targetId}`
   if (action.startsWith('repository.') && action !== 'repository.disconnected') return `/app/repositories/${targetId}`
   if (action.startsWith('organization.')) return '/app/settings/members'

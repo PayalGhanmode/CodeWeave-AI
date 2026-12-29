@@ -153,6 +153,7 @@ interface WorkflowBody {
   target_branch: string
   status: WorkflowStatus
   created_by: string
+  created_by_id: string
   created_at: string
   finished_at: string | null
   /** Empty until agents work on the task. */
@@ -177,6 +178,7 @@ const toWorkflow = (body: WorkflowBody): Workflow => ({
   branch: body.target_branch,
   status: body.status,
   createdBy: body.created_by,
+  createdById: body.created_by_id,
   createdAt: Date.parse(body.created_at),
   finishedAt: body.finished_at ? Date.parse(body.finished_at) : null,
   round: Math.max(1, ...(body.stages ?? []).map(({ round }) => round)),
@@ -197,6 +199,7 @@ export async function createWorkflow(organizationId: string, input: { title: str
   return toWorkflow(await api<WorkflowBody>(path(organizationId, 'workflows/'), { method: 'POST', body }))
 }
 export const startWorkflow = (organizationId: string, id: string) => api<WorkflowBody>(path(organizationId, `workflows/${id}/start/`), { method: 'POST' })
+export const deleteWorkflow = (organizationId: string, id: string) => api<undefined>(path(organizationId, `workflows/${id}/`), { method: 'DELETE' })
 export const cancelWorkflow = (organizationId: string, id: string) => api<WorkflowBody>(path(organizationId, `workflows/${id}/cancel/`), { method: 'POST' })
 
 export const decideWorkflow = (organizationId: string, { id, changeHash, ...body }: { id: string; type: Decision; comment: string; changeHash: string }) =>

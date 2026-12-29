@@ -42,6 +42,11 @@ class WorkflowDetailView(APIView):
         workflow = services.get_workflow(request.user, organization_id, workflow_id)
         return Response(serializers.WorkflowDetailSerializer(workflow).data)
 
+    @extend_schema(responses={204: None})
+    def delete(self, request, organization_id, workflow_id):
+        services.delete(user=request.user, organization_id=organization_id, workflow_id=workflow_id)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
 
 class WorkflowStartView(APIView):
     throttle_scope = "create_workflow"

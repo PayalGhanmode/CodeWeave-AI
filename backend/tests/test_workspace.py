@@ -102,6 +102,34 @@ def test_cancel_once_and_only_by_members(team, make_user, client_for, base, repo
     assert client_for(team["admin"].user).post(url).status_code == 409
 
 
+def test_a_task_is_deleted_by_its_creator_or_an_admin(
+    team, make_user, client_for, base, repository
+):
+    member = client_for(team["member"].user)
+    admin = client_for(team["admin"].user)
+    own = (
+        f"{base}workflows/{member.post(f'{base}workflows/', task(repository), 'json').data['id']}/"
+    )
+    other = (
+        f"{base}workflows/{admin.post(f'{base}workflows/', task(repository), 'json').data['id']}/"
+    )
+    assert client_for(make_user("outsider")).delete(own).status_code == 404
+    assert client_for(team["viewer"].user).delete(own).status_code == 403
+    assert member.delete(other).status_code == 403
+
+    Workflow.objects.update(status="running")
+    assert admin.delete(own).status_code == 409
+    Workflow.objects.update(status="completed")
+    assert member.delete(own).status_code == 204
+    assert member.get(own).status_code == 404
+    assert member.get(other).status_code == 200
+    received = client_for(team["viewer"].user).get("/api/v1/notifications/").data["results"]
+    assert len(received) == 1
+    latest = member.get(f"{base}activity/").data["results"][0]
+    assert (latest["action"], latest["name"]) == ("workflow.deleted", "Add search")
+    assert admin.delete(other).status_code == 204
+
+
 def test_activity_and_notifications_follow_a_task(team, client_for, base, repository):
     client_for(team["member"].user).post(f"{base}workflows/", task(repository), "json")
     viewer = client_for(team["viewer"].user)

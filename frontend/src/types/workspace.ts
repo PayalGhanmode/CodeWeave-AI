@@ -105,6 +105,7 @@ export interface Workflow {
   repositoryName: string
   branch: string
   createdBy: string
+  createdById: string
   createdAt: number
   finishedAt: number | null
   status: WorkflowStatus

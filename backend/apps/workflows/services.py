@@ -9,6 +9,7 @@ from rest_framework.exceptions import NotFound, ValidationError
 
 from apps.audit_logs import services as audit
 from apps.notifications import services as notifications
+from apps.notifications.models import Notification
 from apps.organizations.models import Organization, Role
 from apps.organizations.services import get_membership, require_role
 from apps.repositories import github, publishing
@@ -173,6 +174,28 @@ def decide(
         _announce("changes_requested", "Changes requested", actor, workflow, "sent back")
     workflow.refresh_from_db()
     return workflow
+
+
+@transaction.atomic
+def delete(*, user, organization_id: UUID, workflow_id: UUID) -> None:
+    """Members delete their own tasks, and admins every task. GitHub is left as it is."""
+    actor = require_role(user, organization_id, Role.MEMBER)
+    workflow = _lock(user, organization_id, workflow_id)
+    if workflow.created_by_id != user.pk:
+        require_role(user, organization_id, Role.ADMIN)
+    if workflow.status == WorkflowStatus.RUNNING:
+        raise Conflict("Agents are working on this task. Cancel it first.")
+    # These would lead to a page that no longer exists.
+    links = [f"/app/{page}/{workflow.pk}" for page in ("workflows", "approvals")]
+    Notification.objects.filter(organization_id=organization_id, link__in=links).delete()
+    audit.record(
+        "workflow.deleted",
+        actor_id=actor.user_id,
+        organization_id=organization_id,
+        target=workflow,
+        metadata={"name": workflow.title},
+    )
+    workflow.delete()
 
 
 def _publish(workflow: Workflow) -> None:

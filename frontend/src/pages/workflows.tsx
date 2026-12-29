@@ -67,7 +67,7 @@ export function WorkflowsPage() {
           return (
             <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
               {visible.map((workflow) => (
-                <WorkflowRow key={workflow.id} workflow={workflow} />
+                <WorkflowRow key={workflow.id} workflow={workflow} canDelete />
               ))}
             </ul>
           )

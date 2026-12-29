@@ -1,10 +1,11 @@
 import { ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
-import { Link, NavLink, Outlet, useOutletContext, useParams } from 'react-router'
+import { Link, NavLink, Outlet, useNavigate, useOutletContext, useParams } from 'react-router'
 import { WorkflowBadge } from '@/components/ui/badge'
 import { Button, ButtonLink } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { QueryView } from '@/components/ui/states'
+import { DeleteTask } from '@/features/workflows/delete-task'
 import { useNow } from '@/hooks/use-now'
 import { useAccess, useAction, useWorkflow } from '@/hooks/use-workspace'
 import { cancelWorkflow } from '@/services/workspace'
@@ -39,6 +40,7 @@ export function WorkflowLayout() {
 
 function WorkflowHeader({ workflow }: { workflow: Workflow }) {
   const now = useNow()
+  const navigate = useNavigate()
   const { canWork } = useAccess()
   const [isCancelling, setIsCancelling] = useState(false)
   const cancel = useAction(cancelWorkflow, 'Task cancelled')
@@ -76,6 +78,7 @@ function WorkflowHeader({ workflow }: { workflow: Workflow }) {
             Cancel
           </Button>
         )}
+        <DeleteTask workflow={workflow} onDeleted={() => void navigate('/app/workflows')} />
         {workflow.status === 'awaiting_approval' && (
           <ButtonLink>
             <Link to={`/app/approvals/${workflow.id}`}>Review and decide</Link>

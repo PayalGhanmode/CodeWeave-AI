@@ -18,6 +18,7 @@ const task = {
   target_branch: 'main',
   status: 'queued',
   created_by: 'Ada',
+  created_by_id: 'u1',
   created_at: '2026-01-01T00:00:00Z',
   finished_at: null,
 }
@@ -146,11 +147,38 @@ test('a failed task explains why and can be tried again', async () => {
   await waitFor(() => expect(calls.some(({ method }) => method === 'POST')).toBe(true))
 })
 
+test('a task is deleted after a confirmation', async () => {
+  let isDeleted = false
+  const calls = workspace({
+    [`GET ${ORG}/workflows/`]: () => [200, page(isDeleted ? [] : [task])],
+    [`GET ${ORG}/workflows/w1/`]: [200, task],
+    [`DELETE ${ORG}/workflows/w1/`]: () => {
+      isDeleted = true
+      return [204]
+    },
+  })
+  const router = renderAt('/app/workflows/w1')
+  await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+  expect(calls.some(({ method }) => method === 'DELETE')).toBe(false)
+  await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete task' }))
+  await waitFor(() => expect(router.state.location.pathname).toBe('/app/workflows'))
+  expect(await screen.findByText('No tasks yet')).toBeVisible()
+})
+
+test('only the creator or an admin can delete a task from the list', async () => {
+  const others = { ...task, id: 'w2', title: 'Sort orders', created_by_id: 'u2' }
+  workspace({ [`GET ${ORG}/workflows/`]: [200, page([task, others])] }, 'member')
+  renderAt('/app/workflows')
+  expect(await screen.findByRole('button', { name: 'Delete Paginate orders' })).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Delete Sort orders' })).toBeNull()
+})
+
 test('viewers get no controls that the server would refuse', async () => {
   workspace({ [`GET ${ORG}/workflows/w1/`]: [200, task] }, 'viewer')
   renderAt('/app/workflows/w1')
   expect(await screen.findByRole('heading', { name: 'Paginate orders' })).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull()
 })
 
 test('approving needs an explicit confirmation', async () => {

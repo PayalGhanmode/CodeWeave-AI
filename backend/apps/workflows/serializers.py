@@ -7,6 +7,7 @@ class WorkflowSerializer(serializers.ModelSerializer):
     repository_id = serializers.UUIDField(read_only=True)
     repository_name = serializers.CharField(source="repository.full_name", read_only=True)
     created_by = serializers.CharField(source="created_by.name", read_only=True)
+    created_by_id = serializers.UUIDField(read_only=True)
 
     class Meta:
         model = Workflow
@@ -20,6 +21,7 @@ class WorkflowSerializer(serializers.ModelSerializer):
             "target_branch",
             "status",
             "created_by",
+            "created_by_id",
             "created_at",
             "finished_at",
             "stages",

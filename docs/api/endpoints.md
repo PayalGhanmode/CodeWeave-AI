@@ -46,6 +46,7 @@ GitHub allows 60 requests an hour without a key. Setting `GITHUB_TOKEN` on the s
 | POST O/repositories/{id}/index/ | read the newest code | member |
 | POST O/repositories/{id}/search/ | search by words, with file and lines | viewer |
 | POST O/workflows/{id}/start/ | start a waiting task, or run a failed one again | member |
+| DELETE O/workflows/{id}/ | delete a task that is not running; GitHub is left as it is | the member who created it, or admin |
 | POST O/workflows/{id}/decision/ | approve, reject or request_changes, with the `change_hash` that was read | member; admin when a critical security finding is open |
 | POST O/workflows/{id}/comments/ | comment on a changed file | member |
 
