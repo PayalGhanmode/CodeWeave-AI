@@ -30,7 +30,7 @@ export function StageTimeline({ workflow, selected, onSelect }: TimelineProps) {
       </li>
       <li className="relative pb-3">
         <Connector isDone={getStage(workflow, 'documentation').status !== 'waiting'} />
-        <p className="mb-1 pl-11 text-xs text-muted">In parallel</p>
+        <p className="mb-1 pl-11 text-xs text-muted">Checks</p>
         <ol className="ml-11 divide-y divide-line rounded-lg border border-line bg-panel">
           {(['review', 'security'] as const).map((key) => (
             <ParallelRow key={key} stage={getStage(workflow, key)} isSelected={key === selected} onSelect={onSelect} />

@@ -45,14 +45,26 @@ def apply(change: ChangeSet, shown: dict[str, str], existing: set[str]) -> list[
     changes = [
         FileChange(path, shown.get(path, ""), after)
         for path, after in result.items()
-        if after != shown.get(path, "")
+        if path not in shown or after != shown[path]
+    ]
+    if not changes:
+        raise ChangeRejected("Nothing was changed.")
+    for item in changes:
+        _check_content(item)
+    return changes
+
+
+def compare(original: dict[str, str], current: dict[str, str]) -> list[FileChange]:
+    """The whole change so far, over all rounds."""
+    changes = [
+        FileChange(path, original.get(path, ""), text)
+        for path, text in current.items()
+        if path not in original or text != original[path]
     ]
     if not changes:
         raise ChangeRejected("Nothing was changed.")
     if len(changes) > MAX_CHANGED_FILES:
-        raise ChangeRejected(f"Change at most {MAX_CHANGED_FILES} files.")
-    for item in changes:
-        _check_content(item)
+        raise ChangeRejected(f"Change at most {MAX_CHANGED_FILES} files in one task.")
     return changes
 
 
@@ -69,7 +81,11 @@ def _check_content(change: FileChange) -> None:
     if len(change.after.encode()) > files.MAX_FILE_BYTES or "\0" in change.after:
         raise ChangeRejected(f"{change.path} is too large or is not text.")
     if redact(change.after) != change.after:
-        raise ChangeRejected(f"{change.path} contains something that looks like a secret.")
+        raise ChangeRejected(
+            f"{change.path} contains something that looks like a secret. "
+            "Read secrets from environment variables. In tests, build sample passwords and keys "
+            "from short pieces, such as 'x' * 12."
+        )
     if PurePosixPath(change.path).suffix == ".py":
         try:
             ast.parse(change.after)

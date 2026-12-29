@@ -25,7 +25,7 @@ export function ApprovalsPage() {
       <QueryView query={useWorkflows()}>
         {(workflows) => {
           const pending = workflows.filter(({ status }) => status === 'awaiting_approval')
-          if (pending.length > 0) return <ul className="space-y-3">{pending.map((workflow) => <ApprovalCard key={workflow.id} workflow={workflow} />)}</ul>
+          if (pending.length > 0) return <ul className="space-y-3">{pending.map((workflow) => <ApprovalCard key={workflow.id} id={workflow.id} />)}</ul>
           return (
             <EmptyState icon={CircleCheck} tone={TONES.green} title="Nothing needs your approval" text="When agents finish a task, their change appears here for you to check.">
               <ButtonLink>
@@ -39,11 +39,20 @@ export function ApprovalsPage() {
   )
 }
 
-function ApprovalCard({ workflow }: { workflow: Workflow }) {
+/** Loads the whole task, because lists leave out the change and its results. */
+function ApprovalCard({ id }: { id: string }) {
+  return (
+    <li>
+      <QueryView query={useWorkflow(id)}>{(workflow) => <ApprovalSummary workflow={workflow} />}</QueryView>
+    </li>
+  )
+}
+
+function ApprovalSummary({ workflow }: { workflow: Workflow }) {
   const now = useNow()
   const { level, reasons } = assessRisk(workflow)
   return (
-    <li className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-xl border border-line bg-surface p-5">
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-xl border border-line bg-surface p-5">
       <div className="min-w-0 basis-72 grow">
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="font-semibold">{workflow.title}</h2>
@@ -60,7 +69,7 @@ function ApprovalCard({ workflow }: { workflow: Workflow }) {
       <ButtonLink>
         <Link to={`/app/approvals/${workflow.id}`}>Review and decide</Link>
       </ButtonLink>
-    </li>
+    </div>
   )
 }
 

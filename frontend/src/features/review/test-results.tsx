@@ -1,10 +1,12 @@
-import { CircleCheck, CircleX } from 'lucide-react'
+import { CircleCheck, CircleX, FlaskConical } from 'lucide-react'
+import { EmptyState } from '@/components/ui/states'
 import type { WorkflowResults } from '@/types/workspace'
 
 export function TestSummary({ results }: { results: WorkflowResults }) {
   const passed = results.tests.filter(({ status }) => status === 'passed').length
   const failed = results.tests.length - passed
   const duration = results.tests.reduce((sum, test) => sum + test.durationMs, 0)
+  if (results.testProblem) return <EmptyState icon={FlaskConical} title="No test results" text={`${results.testProblem}. Check this change with extra care.`} />
   return (
     <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
       {[

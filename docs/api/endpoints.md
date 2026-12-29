@@ -39,6 +39,16 @@ Status: the first table is implemented, the second is planned. All REST paths st
 
 GitHub allows 60 requests an hour without a key. Setting `GITHUB_TOKEN` on the server raises this to 5,000. Private repositories are refused in both cases.
 
+## Agent runs
+
+| Method and path | Purpose | Minimum role |
+|---|---|---|
+| POST O/repositories/{id}/index/ | read the newest code | member |
+| POST O/repositories/{id}/search/ | search by words, with file and lines | viewer |
+| POST O/workflows/{id}/start/ | start a waiting task, or run a failed one again | member |
+| POST O/workflows/{id}/decision/ | approve, reject or request_changes, with the `change_hash` that was read | member; admin when a critical security finding is open |
+| POST O/workflows/{id}/comments/ | comment on a changed file | member |
+
 ## Planned
 
 | Method and path | Purpose | Minimum role |
@@ -46,11 +56,8 @@ GitHub allows 60 requests an hour without a key. Setting `GITHUB_TOKEN` on the s
 | GET /auth/github/start/, /auth/github/callback/ | GitHub sign-in | public |
 | GET /github/install/, /github/setup/ | install GitHub App and return | admin |
 | POST /webhooks/github/ | signed webhook receiver | signature |
-| POST O/repositories/{id}/index/ | start incremental index | member |
-| POST O/repositories/{id}/search/ | hybrid search with citations | viewer |
 | POST O/workflows/{id}/resume/, answers/ | continue a run, answer an agent's question | member |
 | GET O/workflows/{id}/events/ | execution history | viewer |
-| POST O/workflows/{id}/decision/, comments/ | approve, reject or ask for changes; comment on a file | member with repository write access |
 | GET O/reports/ | reports | viewer |
 | PATCH O/mcp-tools/{id}/ | enable a tool, set its risk | admin |
 ## WebSocket

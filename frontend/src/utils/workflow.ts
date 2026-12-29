@@ -14,15 +14,11 @@ export const getStage = (workflow: Pick<Workflow, 'stages'>, key: StageKey) => {
 export const totalTokens = (workflow: Workflow) =>
   workflow.stages.reduce((sum, stage) => sum + stage.tokens + stage.runs.reduce((all, run) => all + run.tokens, 0), 0)
 
-/** Time agents spent working. Parallel stages count once, and waiting for a person does not count. */
+/** Time agents spent working. Waiting for a person does not count. */
 export function activeTime(workflow: Workflow) {
   return workflow.stages.reduce((sum, stage) => {
     if (stage.key === 'approval') return sum
-    const own = stage.elapsedMs + stage.runs.reduce((all, run) => all + run.durationMs, 0)
-    if (stage.key !== 'security') return sum + own
-    const review = getStage(workflow, 'review')
-    const reviewTime = review.elapsedMs + review.runs.reduce((all, run) => all + run.durationMs, 0)
-    return sum + Math.max(0, own - reviewTime)
+    return sum + stage.elapsedMs + stage.runs.reduce((all, run) => all + run.durationMs, 0)
   }, 0)
 }
 
@@ -53,11 +49,14 @@ export function assessRisk({ results }: Workflow): { level: Risk; reasons: strin
   const failing = results.tests.filter(({ status }) => status === 'failed').length
   const sensitive = results.changes.filter(({ path }) => /auth|payment|settings/.test(path)).length
   const reasons: string[] = []
+  if (results.testProblem) reasons.push(results.testProblem)
   if (securityIssues) reasons.push(`${securityIssues} serious security ${securityIssues === 1 ? 'finding is' : 'findings are'} still open`)
   if (failing) reasons.push(`${failing} ${failing === 1 ? 'test fails' : 'tests fail'}`)
+  const other = critical + major - securityIssues
+  if (other) reasons.push(`${other} serious review ${other === 1 ? 'finding is' : 'findings are'} still open`)
   if (sensitive) reasons.push('Touches sign-in, payment or settings code')
   if (reasons.length === 0) reasons.push('All tests pass and no serious findings are open')
-  const level = critical || securityIssues || failing ? 'high' : major || sensitive ? 'medium' : 'low'
+  const level = critical || securityIssues || failing || results.testProblem ? 'high' : major || sensitive ? 'medium' : 'low'
   return { level, reasons }
 }
 

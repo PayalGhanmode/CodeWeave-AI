@@ -21,6 +21,7 @@ from apps.repositories.models import IndexStatus, Repository, RepositoryChunk, R
 INDEX_VERSION = 1
 MAX_UNPACKED_BYTES = 500 * 1024 * 1024
 MAX_FILES = 5000
+MAX_READ_BYTES = 15 * 1024 * 1024
 MAX_PATH_LENGTH = 1000
 
 
@@ -61,17 +62,24 @@ def index(repository: Repository) -> None:
             raise IndexingFailed("GitHub sent an incomplete copy. Try again.") from error
 
 
-def read_files(repository: Repository, paths: set[str]) -> dict[str, str]:
-    """The full text of some files, at the commit that was read last."""
+def read_files(repository: Repository, paths: set[str] | None = None) -> dict[str, str]:
+    """The full text of some or all files, at the commit that was read last."""
     with TemporaryFile() as archive:
         github.download_archive(repository.full_name, repository.indexed_sha, archive)
         archive.seek(0)
-        found = {
-            path: files.decode(data)
-            for path, data, reason in _read_archive(archive)
-            if path in paths and not reason
-        }
-    return {path: text for path, text in found.items() if text is not None}
+        found: dict[str, str] = {}
+        size = 0
+        for path, data, reason in _read_archive(archive):
+            if reason or (paths is not None and path not in paths):
+                continue
+            text = files.decode(data)
+            if text is None:
+                continue
+            size += len(data)
+            if size > MAX_READ_BYTES:
+                raise IndexingFailed("This repository is too large for the agents to test.")
+            found[path] = text
+    return found
 
 
 def _store(repository: Repository, archive: IO[bytes]) -> tuple[Counter, bool]:

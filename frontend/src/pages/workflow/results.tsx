@@ -19,10 +19,7 @@ import { hasFinished } from '@/utils/workflow'
 function Ready({ stage, children }: { stage: StageKey; children: ReactNode }) {
   const workflow = useCurrentWorkflow()
   if (hasFinished(workflow, stage)) return children
-  if (workflow.status === 'drafted') {
-    return <EmptyState icon={Hourglass} title="Not done for this change" text={`The ${STAGES[stage].agent} agent is still being built, so this change has not been checked.`} />
-  }
-  const hasStopped = ['failed', 'cancelled', 'rejected'].includes(workflow.status)
+  const hasStopped = !['queued', 'running'].includes(workflow.status)
   return (
     <EmptyState
       icon={Hourglass}

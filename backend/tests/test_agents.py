@@ -7,11 +7,12 @@ import sys
 import pytest
 
 from ai_engine.agents import changes
-from ai_engine.agents.contracts import ChangeSet, Plan, RepositoryReport, Specification
+from ai_engine.agents.contracts import ChangeSet, Plan, RepositoryReport, Review, Specification
 from ai_engine.llm import gemini
 from apps.notifications.models import Notification
 from apps.repositories import github, indexing
 from apps.repositories.models import Repository
+from apps.workflows import sandbox
 from apps.workflows.models import Workflow, WorkflowStatus
 from tests.test_code_index import make_archive
 from tests.test_workspace import make_repository, task
@@ -38,7 +39,31 @@ ANSWERS = {
         "edits": [{"path": "math.py", "find": "    return a / b\n", "replace": FIXED}],
         "new_files": [],
     },
+    Review: {"findings": []},
 }
+
+PASSED = {"name": "test_divide", "file": "test_math.py", "status": "passed", "durationMs": 4}
+FAILED = {**PASSED, "status": "failed", "message": "assert 1 == 2"}
+
+
+def report(*tests, **values):
+    code = 1 if FAILED in tests else 0
+    defaults = {"exit_code": code, "output": "", "coverage": 90, "findings": []}
+    return sandbox.SandboxReport.model_validate({**defaults, "tests": tests, **values})
+
+
+@pytest.fixture
+def container(monkeypatch):
+    """Stands in for the test container. Each run takes the next report."""
+    reports, projects = [report(PASSED)], []
+
+    def fake(files, scan):
+        projects.append((files, scan))
+        return reports.pop(0) if len(reports) > 1 else reports[0]
+
+    monkeypatch.setattr(sandbox, "run", fake)
+    fake.reports, fake.projects = reports, projects
+    return fake
 
 
 class FakeGemini:
@@ -104,7 +129,7 @@ def code(monkeypatch):
 
 
 @pytest.fixture
-def run(team, client_for, model, code, django_capture_on_commit_callbacks):
+def run(team, client_for, model, code, container, django_capture_on_commit_callbacks):
     """Creates a task, lets the agents work on it and returns what the task page gets."""
     organization_id = team["owner"].organization_id
     base = f"/api/v1/organizations/{organization_id}/workflows/"
@@ -127,20 +152,24 @@ def stage(data, key):
 pytestmark = pytest.mark.django_db
 
 
-def test_agents_turn_a_task_into_a_change_that_waits_for_testing(run, model):
+def test_agents_turn_a_task_into_a_tested_change_that_waits_for_a_person(run, model, container):
     data = run()
-    assert data["status"] == WorkflowStatus.DRAFTED
-    assert data["finished_at"]
-    done = [item["key"] for item in data["stages"] if item["status"] == "completed"]
-    assert done == ["requirements", "repository", "planning", "development"]
-    assert stage(data, "testing")["status"] == "waiting"
+    assert data["status"] == WorkflowStatus.AWAITING_APPROVAL
+    assert data["finished_at"] is None
+    states = [item["status"] for item in data["stages"]]
+    assert states == ["completed"] * 8 + ["running", "waiting"]
+    assert data["results"]["score"] == 100
+    assert data["results"]["tests"][0]["status"] == "passed"
+    [(project, scan)] = container.projects
+    assert project["math.py"] == "def divide(a, b):\n" + FIXED
+    assert scan == ["math.py"]
     assert stage(data, "planning")["tokens"] == 100
     [change] = data["changes"]
     assert (change["path"], change["before"]) == ("math.py", MATH)
     assert change["after"] == "def divide(a, b):\n" + FIXED
     assert "invented.py" not in json.dumps(stage(data, "repository"))
-    note = Notification.objects.get(title="Change ready")
-    assert "not been tested" in note.text
+    note = Notification.objects.get(title="Your approval needed")
+    assert note.link == f"/app/approvals/{data['id']}"
     listed = run.client.get(run.base).data["results"][0]
     assert "changes" not in listed
 
@@ -153,18 +182,18 @@ def test_an_empty_repository_gets_new_files(run, model, monkeypatch):
     new = [{"path": "calculator.py", "content": MATH}]
     model.answers[ChangeSet] = [{"summary": "Adds it.", "edits": [], "new_files": new}]
     data = run()
-    assert data["status"] == WorkflowStatus.DRAFTED
+    assert data["status"] == WorkflowStatus.AWAITING_APPROVAL
     assert data["changes"][0]["before"] == ""
     # Without code there is nothing to explore, so that agent asks no model.
-    assert len(model.sent) == 3
+    assert len(model.sent) == 6
 
 
 def test_a_change_that_does_not_fit_is_sent_back_with_the_reason(run, model):
     wrong = {"path": "math.py", "find": "return a // b", "replace": "return 0"}
     bad = {"summary": "Wrong.", "edits": [wrong], "new_files": []}
     model.answers[ChangeSet] = [bad, ANSWERS[ChangeSet]]
-    assert run()["status"] == WorkflowStatus.DRAFTED
-    assert "occurs 0 times" in json.dumps(model.sent[-1])
+    assert run()["status"] == WorkflowStatus.AWAITING_APPROVAL
+    assert "occurs 0 times" in model.texts()
 
 
 def test_a_change_that_never_fits_fails_and_can_be_tried_again(
@@ -179,7 +208,7 @@ def test_a_change_that_never_fits_fails_and_can_be_tried_again(
     url = f"{run.base}{data['id']}/"
     with django_capture_on_commit_callbacks(execute=True):
         assert run.client.post(f"{url}start/").status_code == 202
-    assert run.client.get(url).data["status"] == WorkflowStatus.DRAFTED
+    assert run.client.get(url).data["status"] == WorkflowStatus.AWAITING_APPROVAL
     assert run.client.post(f"{url}start/").status_code == 409
 
 
@@ -230,7 +259,7 @@ def test_secrets_are_never_sent(run, model, code):
 @pytest.mark.parametrize("problem", [(0, {}), (429, {"error": {}}), (503, {"error": {}})])
 def test_the_backup_model_takes_over(run, model, problem):
     model.errors["gemini-3.8-flash"] = [problem]
-    assert run()["status"] == WorkflowStatus.DRAFTED
+    assert run()["status"] == WorkflowStatus.AWAITING_APPROVAL
     used = [name for name, _ in model.sent]
     assert used[-3:] == ["gemini-3.5-flash-lite"] * 3
     assert used.count("gemini-3.8-flash") == (1 if problem[0] == 0 else gemini.MAX_ATTEMPTS)
@@ -238,7 +267,7 @@ def test_the_backup_model_takes_over(run, model, problem):
 
 def test_a_short_limit_is_waited_out(run, model):
     model.errors["gemini-3.8-flash"] = [(429, {"error": {}}), (200, None)]
-    assert run()["status"] == WorkflowStatus.DRAFTED
+    assert run()["status"] == WorkflowStatus.AWAITING_APPROVAL
     assert {name for name, _ in model.sent} == {"gemini-3.8-flash"}
 
 
@@ -255,7 +284,7 @@ def test_problems_with_the_key_or_quota_are_explained(run, model, settings):
 
 def test_a_badly_formed_answer_gets_one_repair(run, model):
     model.answers[Plan] = ['{"steps": []}', ANSWERS[Plan]]
-    assert run()["status"] == WorkflowStatus.DRAFTED
+    assert run()["status"] == WorkflowStatus.AWAITING_APPROVAL
     assert "This answer is not valid" in model.texts()
 
 

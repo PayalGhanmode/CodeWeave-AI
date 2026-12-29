@@ -1,6 +1,6 @@
 # Agents and LangGraph workflow
 
-Status: **proposed**, nothing here is implemented yet.
+Status: **proposed**. A first version runs today as plain sequential code in `backend/apps/workflows/engine.py`, with the agents in `backend/ai_engine/agents`. It has the same stages, three-round limit and approval, but no checkpoints, parallel work, questions to the user or final report yet.
 
 ## Graph
 

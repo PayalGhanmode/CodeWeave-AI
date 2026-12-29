@@ -61,7 +61,28 @@ services:
   worker:
     <<: *backend
     command: celery -A config worker --loglevel info --pool solo
+    networks: [default, sandbox]
     mem_limit: 384m
+
+  # Runs code written by agents. It tests one project, exits, and starts clean again.
+  sandbox:
+    build: ./sandbox
+    image: codeweave-sandbox:dev
+    restart: always
+    networks: [sandbox]
+    read_only: true
+    tmpfs: ["/work:size=128m,mode=1777", "/tmp:size=32m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    cpus: 1.5
+    mem_limit: 512m
+    memswap_limit: 512m
+
+networks:
+  # No way out to the internet, and no database or Redis in here.
+  sandbox:
+    internal: true
 
 volumes:
   db-data:

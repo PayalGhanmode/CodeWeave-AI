@@ -91,6 +91,8 @@ export interface WorkflowResults {
   changes: FileChange[]
   findings: Finding[]
   tests: TestCase[]
+  /** Why there is no usable test result. Empty when the tests ran. */
+  testProblem: string
 }
 
 export interface Workflow {
@@ -111,6 +113,11 @@ export interface Workflow {
   events: WorkflowEvent[]
   results: WorkflowResults
   comments: ReviewComment[]
+  /** Stands for this exact change, so that an approval cannot count for another one. */
+  changeHash: string
+  publishBranch: string
+  /** Empty until the pull request is open. */
+  pullRequestUrl: string
 }
 
 export interface GitHubRepository {

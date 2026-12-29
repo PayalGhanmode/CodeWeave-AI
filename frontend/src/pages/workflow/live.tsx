@@ -1,4 +1,4 @@
-import { ArrowRight, CircleX, FileDiff, Hourglass, type LucideIcon } from 'lucide-react'
+import { ArrowRight, CircleCheck, CircleX, ExternalLink, FileDiff, Hourglass, UserCheck, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Button, ButtonLink } from '@/components/ui/button'
@@ -28,30 +28,30 @@ export function LiveWorkspacePage() {
     <div className="space-y-4">
       <Outcome workflow={workflow} />
       <div className="grid items-start gap-4 lg:grid-cols-[19rem_minmax(0,1fr)] xl:grid-cols-[19rem_minmax(0,1fr)_19rem]">
-      <Panel>
-        <PanelHeader title="Stages">
-          {picked && isRunning && (
-            <Button variant="ghost" size="sm" className="-my-1.5" onClick={() => setPicked(null)}>
-              Follow live
-            </Button>
-          )}
-        </PanelHeader>
-        <StageTimeline workflow={workflow} selected={selected} onSelect={setPicked} />
-      </Panel>
-      <StageDetail workflow={workflow} stage={getStage(workflow, selected)} />
-      <Panel className="lg:col-span-2 xl:col-span-1">
-        <PanelHeader title={isRunning ? 'Live activity' : 'Activity'}>
-          {isRunning && (
-            <span className="flex items-center gap-2 text-xs text-passed">
-              <span className="size-2 animate-pulse rounded-full bg-passed" />
-              Live
-            </span>
-          )}
-        </PanelHeader>
-        <div className="max-h-[36rem] overflow-y-auto pr-1" tabIndex={0} role="region" aria-label="Activity, newest first">
-          <ActivityFeed events={workflow.events} />
-        </div>
-      </Panel>
+        <Panel>
+          <PanelHeader title="Stages">
+            {picked && isRunning && (
+              <Button variant="ghost" size="sm" className="-my-1.5" onClick={() => setPicked(null)}>
+                Follow live
+              </Button>
+            )}
+          </PanelHeader>
+          <StageTimeline workflow={workflow} selected={selected} onSelect={setPicked} />
+        </Panel>
+        <StageDetail workflow={workflow} stage={getStage(workflow, selected)} />
+        <Panel className="lg:col-span-2 xl:col-span-1">
+          <PanelHeader title={isRunning ? 'Live activity' : 'Activity'}>
+            {isRunning && (
+              <span className="flex items-center gap-2 text-xs text-passed">
+                <span className="size-2 animate-pulse rounded-full bg-passed" />
+                Live
+              </span>
+            )}
+          </PanelHeader>
+          <div className="max-h-[36rem] overflow-y-auto pr-1" tabIndex={0} role="region" aria-label="Activity, newest first">
+            <ActivityFeed events={workflow.events} />
+          </div>
+        </Panel>
       </div>
     </div>
   )
@@ -90,10 +90,32 @@ function Outcome({ workflow }: { workflow: Workflow }) {
       </Banner>
     )
   }
+  if (workflow.status === 'awaiting_approval') {
+    return (
+      <Banner icon={UserCheck} tone={TONES.gold} title="It is your turn" text="The agents are done. Read the change, the tests and the findings, then decide. Nothing is on GitHub yet.">
+        <ButtonLink>
+          <Link to={`/app/approvals/${workflow.id}`}>Review and decide</Link>
+        </ButtonLink>
+      </Banner>
+    )
+  }
+  if (workflow.status === 'completed' && workflow.pullRequestUrl) {
+    return (
+      <Banner icon={CircleCheck} tone={TONES.green} title="The pull request is open" text="Merge it on GitHub to add the change to your project. Merge it before you start a task that builds on it.">
+        <ButtonLink>
+          <a href={workflow.pullRequestUrl} target="_blank" rel="noreferrer">
+            Open on GitHub
+            <ExternalLink className="size-4" aria-hidden />
+          </a>
+        </ButtonLink>
+      </Banner>
+    )
+  }
   if (workflow.status !== 'drafted') return null
   return (
-    <Banner icon={FileDiff} tone={TONES.violet} title="A change is ready to read" text="AI wrote it and nobody has tested it yet, so read it with care. Nothing was sent to GitHub. Testing, review and pull requests come next.">
-      <ButtonLink>
+    <Banner icon={FileDiff} tone={TONES.violet} title="This change was never tested" text="It was made before the agents could test their work. Run the task again to get tests, a review and a pull request.">
+      <StartButton workflow={workflow} label="Run again with tests" />
+      <ButtonLink variant="outline">
         <Link to="changes">Read the change</Link>
       </ButtonLink>
     </Banner>

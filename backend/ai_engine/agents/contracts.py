@@ -1,5 +1,7 @@
 """What each agent has to hand on. Answers that do not fit are refused."""
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -52,3 +54,16 @@ class ChangeSet(BaseModel):
     summary: str = Field(description="What the change does, in one or two sentences.")
     edits: list[Edit] = Field(max_length=30)
     new_files: list[NewFile] = Field(max_length=10)
+
+
+class Finding(BaseModel):
+    severity: Literal["critical", "major", "minor"]
+    title: str = Field(description="The problem in a few words.")
+    detail: str = Field(description="What goes wrong, and when.")
+    suggestion: str = Field(description="How to fix it.")
+    path: str = Field(description="A changed file, exactly as shown.")
+    line: int = Field(ge=1, description="Line number in the new version of the file.")
+
+
+class Review(BaseModel):
+    findings: list[Finding] = Field(max_length=10)

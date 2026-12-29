@@ -62,3 +62,35 @@ class WorkflowCancelView(APIView):
             user=request.user, organization_id=organization_id, workflow_id=workflow_id
         )
         return Response(serializers.WorkflowSerializer(workflow).data)
+
+
+class DecisionView(APIView):
+    @extend_schema(request=serializers.DecisionSerializer, responses=serializers.WorkflowSerializer)
+    def post(self, request, organization_id, workflow_id):
+        data = serializers.DecisionSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        workflow = services.decide(
+            user=request.user,
+            organization_id=organization_id,
+            workflow_id=workflow_id,
+            decision=data.validated_data["type"],
+            comment=data.validated_data["comment"],
+            change_hash=data.validated_data["change_hash"],
+        )
+        return Response(serializers.WorkflowSerializer(workflow).data)
+
+
+class CommentView(APIView):
+    throttle_scope = "create_workflow"
+
+    @extend_schema(request=serializers.CommentSerializer, responses={204: None})
+    def post(self, request, organization_id, workflow_id):
+        data = serializers.CommentSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        services.add_comment(
+            user=request.user,
+            organization_id=organization_id,
+            workflow_id=workflow_id,
+            **data.validated_data,
+        )
+        return Response(status=status.HTTP_204_NO_CONTENT)

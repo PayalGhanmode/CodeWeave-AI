@@ -156,13 +156,15 @@ interface WorkflowBody {
   created_at: string
   finished_at: string | null
   /** Empty until agents work on the task. */
-  round?: number
   stages?: Workflow['stages']
   events?: Workflow['events']
-  /** Only sent for a single task. */
+  pull_request_url?: string
+  /** The rest is only sent for a single task. */
   changes?: WorkflowResults['changes']
-  results?: WorkflowResults
+  results?: Partial<WorkflowResults>
   comments?: Workflow['comments']
+  change_hash?: string
+  publish_branch?: string
 }
 
 const toWorkflow = (body: WorkflowBody): Workflow => ({
@@ -177,11 +179,14 @@ const toWorkflow = (body: WorkflowBody): Workflow => ({
   createdBy: body.created_by,
   createdAt: Date.parse(body.created_at),
   finishedAt: body.finished_at ? Date.parse(body.finished_at) : null,
-  round: body.round ?? 1,
+  round: Math.max(1, ...(body.stages ?? []).map(({ round }) => round)),
   stages: body.stages?.length ? body.stages : emptyStages(),
   events: body.events ?? [],
-  results: body.results ?? { score: 0, coverage: 0, changes: body.changes ?? [], findings: [], tests: [] },
+  results: { score: 0, coverage: 0, findings: [], tests: [], testProblem: '', ...body.results, changes: body.changes ?? [] },
   comments: body.comments ?? [],
+  changeHash: body.change_hash ?? '',
+  publishBranch: body.publish_branch ?? '',
+  pullRequestUrl: body.pull_request_url ?? '',
 })
 
 export const listWorkflows = async (organizationId: string) => (await listAll<WorkflowBody>(path(organizationId, 'workflows/'))).map(toWorkflow)
@@ -194,12 +199,8 @@ export async function createWorkflow(organizationId: string, input: { title: str
 export const startWorkflow = (organizationId: string, id: string) => api<WorkflowBody>(path(organizationId, `workflows/${id}/start/`), { method: 'POST' })
 export const cancelWorkflow = (organizationId: string, id: string) => api<WorkflowBody>(path(organizationId, `workflows/${id}/cancel/`), { method: 'POST' })
 
-/**
- * These two belong to the agent engine and have no server side yet. No task can reach them today,
- * because a task only waits for approval after agents have worked on it.
- */
-export const decideWorkflow = (organizationId: string, { id, ...body }: { id: string; type: Decision; comment: string }) =>
-  api<undefined>(path(organizationId, `workflows/${id}/decision/`), { method: 'POST', body })
+export const decideWorkflow = (organizationId: string, { id, changeHash, ...body }: { id: string; type: Decision; comment: string; changeHash: string }) =>
+  api<WorkflowBody>(path(organizationId, `workflows/${id}/decision/`), { method: 'POST', body: { ...body, change_hash: changeHash } })
 export const addReviewComment = (organizationId: string, { id, ...body }: { id: string; path: string; body: string }) =>
   api<undefined>(path(organizationId, `workflows/${id}/comments/`), { method: 'POST', body })
 

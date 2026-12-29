@@ -124,12 +124,13 @@ test('code that was never read can be read with one click', async () => {
   await waitFor(() => expect(calls.some(({ method }) => method === 'POST')).toBe(true))
 })
 
-test('a proposed change says that it is untested, and shows the code', async () => {
+test('an old untested change can be read or run again', async () => {
   const stages = emptyStages().map((stage, index) => ({ ...stage, status: index < 4 ? 'completed' : 'waiting' }))
   const changes = [{ path: 'math.py', language: 'python', summary: 'Refuses zero.', before: '', after: 'x = 1' }]
   workspace({ [`GET ${ORG}/workflows/w1/`]: [200, { ...task, status: 'drafted', finished_at: '2026-01-01T00:05:00Z', stages, events: [], changes }] })
   const router = renderAt('/app/workflows/w1')
-  expect(await screen.findByText(/nobody has tested it yet/)).toBeVisible()
+  expect(await screen.findByText('This change was never tested')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Run again with tests' })).toBeVisible()
   await userEvent.click(screen.getByRole('link', { name: 'Read the change' }))
   await waitFor(() => expect(router.state.location.pathname).toBe('/app/workflows/w1/changes'))
   expect((await screen.findAllByText('math.py')).length).toBeGreaterThan(0)
@@ -154,8 +155,9 @@ test('viewers get no controls that the server would refuse', async () => {
 
 test('approving needs an explicit confirmation', async () => {
   const stages = emptyStages().map((stage) => ({ ...stage, status: stage.key === 'approval' ? 'running' : 'completed' }))
-  const results = { score: 95, coverage: 90, findings: [], tests: [], changes: [{ path: 'a.py', language: 'python', summary: 'Adds pages.', before: '', after: 'x = 1' }] }
-  const finished = { ...task, status: 'awaiting_approval', stages, results }
+  const results = { score: 95, coverage: 90, findings: [], tests: [{ name: 'test_a', file: 'test_a.py', status: 'passed', durationMs: 3 }], testProblem: '' }
+  const changes = [{ path: 'a.py', language: 'python', summary: 'Adds pages.', before: '', after: 'x = 1' }]
+  const finished = { ...task, status: 'awaiting_approval', stages, results, changes, change_hash: 'abc', publish_branch: 'codeweave/task-1-abc' }
   const calls = workspace({ [`GET ${ORG}/workflows/w1/`]: [200, finished], [`POST ${ORG}/workflows/w1/decision/`]: [204] })
   const router = renderAt('/app/approvals/w1')
   await userEvent.click(await screen.findByRole('button', { name: 'Approve changes' }))
@@ -165,7 +167,28 @@ test('approving needs an explicit confirmation', async () => {
   await userEvent.click(within(dialog).getByRole('checkbox'))
   await userEvent.click(submit)
   await waitFor(() => expect(router.state.location.pathname).toBe('/app/workflows/w1'))
-  expect(calls.find(({ method }) => method === 'POST')?.body).toEqual({ type: 'approve', comment: '' })
+  expect(calls.find(({ method }) => method === 'POST')?.body).toEqual({ type: 'approve', comment: '', change_hash: 'abc' })
+})
+
+test('a change without test results is high risk and needs a reason', async () => {
+  const stages = emptyStages().map((stage) => ({ ...stage, status: stage.key === 'approval' ? 'running' : 'completed' }))
+  const results = { score: 60, coverage: 0, findings: [], tests: [], testProblem: 'The tests could not run' }
+  const waiting = { ...task, status: 'awaiting_approval', stages }
+  workspace({ [`GET ${ORG}/workflows/`]: [200, page([waiting])], [`GET ${ORG}/workflows/w1/`]: [200, { ...waiting, results, changes: [], change_hash: 'abc' }] })
+  renderAt('/app/approvals')
+  expect(await screen.findByText('The tests could not run')).toBeVisible()
+  await userEvent.click(screen.getByRole('link', { name: 'Review and decide' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Approve changes' }))
+  await userEvent.click(within(await screen.findByRole('dialog')).getByRole('checkbox'))
+  expect(screen.getByRole('button', { name: 'Approve and open pull request' })).toBeDisabled()
+})
+
+test('a finished task links to its pull request', async () => {
+  const stages = emptyStages().map((stage) => ({ ...stage, status: 'completed' }))
+  const url = 'https://github.com/acme/shop/pull/1'
+  workspace({ [`GET ${ORG}/workflows/w1/`]: [200, { ...task, status: 'completed', stages, pull_request_url: url }] })
+  renderAt('/app/workflows/w1')
+  expect(await screen.findByRole('link', { name: 'Open on GitHub' })).toHaveAttribute('href', url)
 })
 
 test('the guide shows real progress and starts the tour', async () => {
