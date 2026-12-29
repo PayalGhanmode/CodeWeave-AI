@@ -12,6 +12,7 @@ function screen<K extends string>(load: () => Promise<Record<K, ComponentType>>,
 const authLayout = screen(() => import('@/layouts/auth-layout'), 'AuthLayout')
 const repositories = () => import('@/pages/repositories')
 const approvals = () => import('@/pages/approvals')
+const plans = () => import('@/pages/plans')
 const results = () => import('@/pages/workflow/results')
 
 export const routes = [
@@ -57,6 +58,9 @@ export const routes = [
               { path: 'repositories/connect', element: screen(repositories, 'ConnectRepositoryPage') },
               { path: 'repositories/:repositoryId', element: screen(repositories, 'RepositoryDetailPage') },
               { path: 'tasks/new', element: screen(() => import('@/pages/new-task'), 'NewTaskPage') },
+              { path: 'plans', element: screen(plans, 'PlansPage') },
+              { path: 'plans/new', element: screen(plans, 'NewPlanPage') },
+              { path: 'plans/:planId', element: screen(plans, 'PlanPage') },
               { path: 'workflows', element: screen(() => import('@/pages/workflows'), 'WorkflowsPage') },
               {
                 path: 'workflows/:workflowId',

@@ -38,7 +38,7 @@ export function mockApi(handlers: Record<string, Reply | ((call: Call) => Reply)
     const call: Call = {
       method: init?.method ?? 'GET',
       path: String(input).replace('/api/v1', ''),
-      body: init?.body ? JSON.parse(String(init.body)) : undefined,
+      body: init?.body instanceof FormData ? init.body : init?.body ? JSON.parse(String(init.body)) : undefined,
       token: new Headers(init?.headers).get('Authorization'),
     }
     calls.push(call)

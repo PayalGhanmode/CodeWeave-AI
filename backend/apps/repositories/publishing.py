@@ -56,6 +56,15 @@ def publish(
     return api.send("POST", "/pulls", request)["html_url"]
 
 
+def pull_request_state(full_name: str, url: str) -> str:
+    """One of open, merged or closed."""
+    if not is_available():
+        raise PublishFailed("This server has no key for GitHub.")
+    number = int(url.rpartition("/")[2])
+    answer = _Api(f"/repos/{quote(full_name)}").send("GET", f"/pulls/{number}")
+    return "merged" if answer["merged"] else answer["state"]
+
+
 def _start_empty_repository(api: "_Api", full_name: str, branch: str) -> str:
     """A pull request needs something to compare with, so the first commit adds a README."""
     ref = api.find(f"/git/ref/heads/{quote(branch)}")

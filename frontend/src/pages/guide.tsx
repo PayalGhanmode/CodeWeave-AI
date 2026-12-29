@@ -20,6 +20,7 @@ const STATUS: [feature: string, isReady: boolean][] = [
   ['Agents that specify, explore, plan and write the change', true],
   ['Agents that test and review the change (Python projects)', true],
   ['Approving a change and opening the pull request', true],
+  ['Splitting a whole project or its documents into tasks', true],
   ['Private repositories', false],
 ]
 
@@ -27,6 +28,7 @@ const QUESTIONS = [
   ['Why does my task stay in the queue?', 'Agents work on one task at a time, so it may wait for another one. If nothing else is running, open the task and press Start now.'],
   ['Can CodeWeave change my code?', 'Only after you approve. Then it opens a pull request on a new branch, and you decide whether to merge it. In an empty repository it first adds a README, because GitHub needs one commit to compare with.'],
   ['What makes a good task?', 'Say what should happen, how you would check it, and what must not be touched. One clear change per task works better than a long list.'],
+  ['How do I build a whole project?', 'Open Project plan, describe the project or add its documents, and check the suggested tasks. They then run one at a time. The next one starts after you merge the pull request before it.'],
   ['Who can do what?', 'Viewers can look around. Members can create and cancel tasks. Admins also connect repositories, manage members and change settings. Owners can do everything.'],
   ['Why does GitHub sometimes refuse a request?', 'GitHub allows 60 requests an hour without a key. The message tells you when to try again. Whoever runs the server can add a GITHUB_TOKEN to raise the limit.'],
 ]

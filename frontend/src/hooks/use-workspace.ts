@@ -1,6 +1,7 @@
 import { useMutation, useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useOrganizations } from '@/hooks/use-organizations'
+import * as plans from '@/services/plans'
 import * as workspace from '@/services/workspace'
 import type { Repository, Workflow } from '@/types/workspace'
 
@@ -23,6 +24,8 @@ export const isReading = ({ index }: Repository) => index.status === 'queued' ||
 export const useRepositories = () => useWorkspaceQuery('repositories', workspace.listRepositories, { refetchInterval: ({ state }) => (state.data?.some(isReading) ? 2_000 : false) })
 export const useWorkflows = () => useWorkspaceQuery('workflows', workspace.listWorkflows, LIVE)
 export const useWorkflow = (id: string) => useWorkspaceQuery(`workflow ${id}`, (organizationId) => workspace.getWorkflow(organizationId, id), { refetchInterval: followAgents, retry: false })
+export const usePlans = () => useWorkspaceQuery('plans', plans.listPlans, LIVE)
+export const usePlan = (id: string) => useWorkspaceQuery(`plan ${id}`, (organizationId) => plans.getPlan(organizationId, id), { refetchInterval: ({ state }) => (state.data?.status === 'writing' ? 2_000 : 5_000), retry: false })
 export const useActivity = () => useWorkspaceQuery('activity', workspace.listActivity, LIVE)
 export const useMcpServers = () => useWorkspaceQuery('servers', workspace.listMcpServers)
 export const useAgents = () => useWorkspaceQuery('agents', workspace.listAgents)

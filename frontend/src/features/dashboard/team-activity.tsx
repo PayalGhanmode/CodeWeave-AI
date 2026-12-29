@@ -23,6 +23,9 @@ const PHRASES: Record<string, (name: string) => string> = {
   'workflow.changes_requested': (name) => `asked for changes to “${name}”`,
   'workflow.deleted': (name) => `deleted “${name}”`,
   'workflow.cancelled': (name) => `cancelled “${name}”`,
+  'plan.created': (name) => `added the project “${name}”`,
+  'plan.started': (name) => `started the project “${name}”`,
+  'plan.deleted': (name) => `deleted the plan “${name}”`,
   'settings.models_changed': () => 'changed the model settings',
   'settings.agent_changed': (name) => `changed the ${STAGES[name as StageKey]?.agent ?? name} agent`,
   'mcp_server.added': (name) => `added the MCP server ${name}`,
@@ -41,6 +44,7 @@ function describe({ action, actor, name }: Activity) {
 function linkFor({ action, targetId }: Activity) {
   if (action === 'workflow.deleted') return '/app/workflows'
   if (action.startsWith('workflow.')) return `/app/workflows/${targetId}`
+  if (action.startsWith('plan.')) return action === 'plan.deleted' ? '/app/plans' : `/app/plans/${targetId}`
   if (action.startsWith('repository.') && action !== 'repository.disconnected') return `/app/repositories/${targetId}`
   if (action.startsWith('organization.')) return '/app/settings/members'
   if (action.startsWith('mcp_server.')) return '/app/settings/mcp'

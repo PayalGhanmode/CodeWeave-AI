@@ -1,4 +1,4 @@
-import { BookOpen, ChartColumn, FolderGit2, GitPullRequest, House, ListChecks, Settings, SquarePen, UserCheck, type LucideIcon } from 'lucide-react'
+import { BookOpen, ChartColumn, FolderGit2, GitPullRequest, House, ListChecks, Map as MapIcon, Settings, SquarePen, UserCheck, type LucideIcon } from 'lucide-react'
 import { TONES, type Tone } from '@/utils/tones'
 
 export interface NavigationItem {
@@ -24,6 +24,7 @@ export const NAVIGATION: { title: string | null; items: NavigationItem[] }[] = [
   {
     title: 'Work',
     items: [
+      { to: '/app/plans', label: 'Project plan', icon: MapIcon, tone: TONES.blue },
       { to: '/app/workflows', label: 'Tasks', icon: ListChecks, tone: TONES.orange, tour: 'workflows' },
       { to: '/app/pull-requests', label: 'Pull requests', icon: GitPullRequest, tone: TONES.indigo },
       { to: '/app/repositories', label: 'Repositories', icon: FolderGit2, tone: TONES.cyan, tour: 'repositories' },

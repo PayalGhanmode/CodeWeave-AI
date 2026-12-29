@@ -2,7 +2,14 @@
 
 from collections.abc import Callable
 
-from ai_engine.agents.contracts import ChangeSet, Plan, RepositoryReport, Review, Specification
+from ai_engine.agents.contracts import (
+    ChangeSet,
+    Plan,
+    ProjectPlan,
+    RepositoryReport,
+    Review,
+    Specification,
+)
 
 type Ask = Callable[[str, str, type], object]
 
@@ -122,6 +129,26 @@ def document(ask: Ask, task: str, change: str, documents: str) -> ChangeSet:
         _tag("repository", f"The change:\n{change}\n\nDocuments:\n{documents or 'None yet.'}"),
     )
     return ask(instructions, text, ChangeSet)
+
+
+def split_project(ask: Ask, project: str, paths: list[str]) -> ProjectPlan:
+    instructions = _rules("Project Planner") + (
+        "\nSplit the project in <task> into small tasks, at most 20, that other agents build "
+        "one after the other. Each becomes one pull request that is merged before the next one "
+        "starts, so put what others need first. One task holds one feature, "
+        "so never join two with and. Each task changes at most 10 files, works on its "
+        "own and includes its tests. An empty repository starts with a setup task that names the "
+        "framework. Skip what the listed files show is already there.\n"
+        "The agents see only the description of their own task and the code, so repeat every "
+        "requirement, name and technology it needs. Write each description in 4 to 8 full "
+        "sentences: the technology, the pages or endpoints, the data and its rules, who may do "
+        "what, what happens when something is wrong, and what the tests have to show. "
+        "Add nothing the project does not ask for, except necessary preparation. "
+        "If the text leaves the technology open, choose Python "
+        f"with one of these packages: {TEST_PACKAGES}."
+    )
+    listed = "\n".join(paths[:MAX_LISTED_FILES]) or "This repository has no files yet."
+    return ask(instructions, _join(_tag("task", project), _tag("repository", listed)), ProjectPlan)
 
 
 def _rules(role: str) -> str:

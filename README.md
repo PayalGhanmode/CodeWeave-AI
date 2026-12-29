@@ -13,6 +13,7 @@ CodeWeave AI is a multi-agent software engineering platform in development. A us
 | Public GitHub repositories: files, commits, branches, pull requests | working |
 | Tasks, notifications, activity, settings, in-app guide | working |
 | Code search by words, with file and line | working |
+| Project plans: a description or documents become ordered tasks | working |
 | Agents that plan, write, review and document a change | working, first version |
 | Tests in an isolated container | working for Python projects |
 | Approval and pull request | working on a private installation with your own GitHub key |

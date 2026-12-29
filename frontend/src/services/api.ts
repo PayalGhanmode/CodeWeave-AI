@@ -25,14 +25,16 @@ interface RequestOptions {
 
 async function send(path: string, { method = 'GET', body, isPublic }: RequestOptions) {
   const headers: Record<string, string> = {}
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  // The browser sets the type of a form itself, because it contains a boundary.
+  const isForm = body instanceof FormData
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
   const token = useSession.getState().accessToken
   if (token && !isPublic) headers.Authorization = `Bearer ${token}`
   try {
     return await fetch(`${API_URL}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
       credentials: 'include',
     })
   } catch {

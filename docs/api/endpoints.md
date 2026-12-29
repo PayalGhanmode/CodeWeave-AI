@@ -50,6 +50,19 @@ GitHub allows 60 requests an hour without a key. Setting `GITHUB_TOKEN` on the s
 | POST O/workflows/{id}/decision/ | approve, reject or request_changes, with the `change_hash` that was read | member; admin when a critical security finding is open |
 | POST O/workflows/{id}/comments/ | comment on a changed file | member |
 
+## Project plans
+
+A plan splits a project into tasks that run one after the other. The next task starts once the pull request before it is merged, which the worker checks every minute.
+
+| Method and path | Purpose | Minimum role |
+|---|---|---|
+| GET O/plans/, O/plans/{id}/ | plans with their tasks | viewer |
+| POST O/plans/ | multipart: `name`, `description`, `files`, `repository_id`, `allows_external_models` | member |
+| PATCH O/plans/{id}/tasks/ | replace the task list before the start | the member who created it, or admin |
+| POST O/plans/{id}/write/, start/ | write the list again; start the first task | the same |
+| POST O/plans/{id}/retry/, skip/ | run a stuck step again, or go on without it | the same |
+| DELETE O/plans/{id}/ | stop and delete the plan; its tasks stay | the same |
+
 ## Planned
 
 | Method and path | Purpose | Minimum role |

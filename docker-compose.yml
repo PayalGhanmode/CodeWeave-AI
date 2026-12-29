@@ -60,7 +60,7 @@ services:
 
   worker:
     <<: *backend
-    command: celery -A config worker --loglevel info --pool solo
+    command: celery -A config worker --loglevel info --pool solo --beat --schedule /tmp/celerybeat-schedule
     networks: [default, sandbox]
     mem_limit: 384m
 

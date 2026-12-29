@@ -9,6 +9,7 @@ organization = [
     path("activity/", ActivityView.as_view(), name="activity"),
     path("repositories/", include("apps.repositories.urls")),
     path("workflows/", include("apps.workflows.urls")),
+    path("plans/", include("apps.plans.urls")),
     path("settings/", include("apps.agent_settings.urls")),
 ]
 

@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     "apps.notifications",
     "apps.repositories",
     "apps.workflows",
+    "apps.plans",
     "apps.agent_settings",
 ]
 
@@ -85,6 +86,14 @@ CELERY_BROKER_URL = f"{REDIS_URL}/0"
 CELERY_TASK_IGNORE_RESULT = True
 CELERY_TASK_TIME_LIMIT = 60
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_BEAT_SCHEDULE = {
+    # Skipped while the worker is busy, so that these do not pile up.
+    "advance-plans": {
+        "task": "apps.plans.tasks.advance_plans",
+        "schedule": 60,
+        "options": {"expires": 50},
+    }
+}
 
 AUTH_USER_MODEL = "accounts.User"
 PASSWORD_HASHERS = [
@@ -127,6 +136,7 @@ REST_FRAMEWORK = {
         "index_repository": "30/hour",
         "code_search": "60/min",
         "create_workflow": "30/hour",
+        "write_plan": "20/hour",
     },
     "EXCEPTION_HANDLER": "core.exceptions.exception_handler",
     "NUM_PROXIES": int(os.environ.get("TRUSTED_PROXY_COUNT", "0")),
@@ -147,7 +157,12 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "CodeWeave AI API",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
-    "ENUM_NAME_OVERRIDES": {"ChatModelEnum": "apps.agent_settings.models.ChatModel"},
+    "ENUM_NAME_OVERRIDES": {
+        "ChatModelEnum": "apps.agent_settings.models.ChatModel",
+        "WorkflowStatusEnum": "apps.workflows.models.WorkflowStatus",
+        "PlanStatusEnum": "apps.plans.models.PlanStatus",
+        "PlanTaskStatusEnum": "apps.plans.models.PlanTaskStatus",
+    },
 }
 
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173").rstrip("/")

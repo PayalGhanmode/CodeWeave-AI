@@ -56,6 +56,20 @@ class ChangeSet(BaseModel):
     new_files: list[NewFile] = Field(max_length=10)
 
 
+class ProjectTask(BaseModel):
+    title: str = Field(description="A few words, like a commit message.")
+    description: str = Field(description="What to build and how to check it. Complete on its own.")
+    source: str = Field(
+        description="The part of the project text it comes from, as a short quote or heading. "
+        "Empty when it was only added as preparation."
+    )
+
+
+class ProjectPlan(BaseModel):
+    summary: str = Field(description="What will be built, in one or two sentences.")
+    tasks: list[ProjectTask] = Field(min_length=1, max_length=20)
+
+
 class Finding(BaseModel):
     severity: Literal["critical", "major", "minor"]
     title: str = Field(description="The problem in a few words.")
